@@ -43,7 +43,7 @@ jobs:
         npm install @capacitor/core @capacitor/cli @capacitor/android
         npx cap init "Huroofi Smart" "com.huroofismart.app" --web-dir dist
         npx cap add android
-        sed -i '/<application/i\\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
+        sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
 
     - name: Build Debug APK with Gradle
       run: |

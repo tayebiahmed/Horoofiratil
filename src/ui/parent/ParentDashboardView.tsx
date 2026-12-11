@@ -142,7 +142,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
           <div className="text-xs font-bold text-slate-500">الحروف المتقنة</div>
           <div className="font-display text-3xl font-extrabold text-violet-900 mt-1 tabular-nums">
@@ -165,6 +165,18 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
           <div className="text-xs font-bold text-slate-500">وقت التعلم التقديري</div>
           <div className="font-display text-3xl font-extrabold text-sky-700 mt-1 tabular-nums">
             {stats.minutesSpent} دقيقة
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-amber-200 p-5">
+          <div className="text-xs font-bold text-amber-700">نجوم الرياضيات</div>
+          <div className="font-display text-3xl font-extrabold text-amber-700 mt-1 tabular-nums">
+            {db.mathStars}
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-violet-200 p-5">
+          <div className="text-xs font-bold text-violet-700">تمارين الحساب المكتملة</div>
+          <div className="font-display text-3xl font-extrabold text-violet-700 mt-1 tabular-nums">
+            {db.mathExercisesCompleted}
           </div>
         </div>
       </div>

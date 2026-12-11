@@ -1,4 +1,6 @@
 import { apiUrl } from '../api';
+import { Capacitor } from '@capacitor/core';
+import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { ARABIC_LETTERS } from '../data/lettersData';
 import {
   ArabicLetter,
@@ -1215,14 +1217,99 @@ export class WebSpeechRecognitionProvider implements SpeechRecognitionEngine {
   }
 }
 
+
+/** Native Android speech recognition. It requests RECORD_AUDIO through Android
+ * runtime permissions and avoids WebView getUserMedia permission inconsistencies. */
+class CapacitorNativeSpeechProvider implements SpeechRecognitionEngine {
+  readonly providerName = 'Android Native Arabic Speech';
+  private listening = false;
+
+  isSupported(): boolean {
+    return Capacitor.isNativePlatform();
+  }
+
+  isLikelyOfflineCapable(): boolean {
+    return false;
+  }
+
+  async startListening(
+    targetLetter: ArabicLetter,
+    callbacks: SpeechRecognitionCallbacks
+  ): Promise<void> {
+    this.stopListening();
+    if (!Capacitor.isNativePlatform()) return;
+
+    try {
+      const permission = await SpeechRecognition.checkPermissions();
+      if (permission.speechRecognition !== 'granted') {
+        const requested = await SpeechRecognition.requestPermissions();
+        if (requested.speechRecognition !== 'granted') {
+          callbacks.onStateChange('PERMISSION_REQUIRED');
+          callbacks.onError(
+            'PERMISSION_REQUIRED',
+            'يرجى السماح للتطبيق باستخدام الميكروفون من نافذة أندرويد.'
+          );
+          return;
+        }
+      }
+
+      const availability = await SpeechRecognition.available();
+      if (!availability.available) {
+        callbacks.onStateChange('ERROR');
+        callbacks.onError(
+          'ERROR',
+          'خدمة التعرف على الكلام غير متاحة على هذا الجهاز حالياً.'
+        );
+        return;
+      }
+
+      this.listening = true;
+      callbacks.onStateChange('LISTENING');
+      const result = await SpeechRecognition.start({
+        language: 'ar-SA',
+        maxResults: 5,
+        partialResults: false,
+        popup: true,
+        prompt: 'انطق اسم الحرف الظاهر على الشاشة',
+      });
+      this.listening = false;
+
+      const alternatives = (result.matches ?? [])
+        .filter((transcript): transcript is string => typeof transcript === 'string' && transcript.trim().length > 0)
+        .map((transcript) => ({ transcript, confidence: 0.9 }));
+      const evaluation = evaluateTranscriptAlternatives(targetLetter, alternatives);
+      callbacks.onStateChange(evaluation.state);
+      callbacks.onResult(evaluation);
+    } catch (error) {
+      this.listening = false;
+      const message = error instanceof Error ? error.message : '';
+      callbacks.onStateChange('ERROR');
+      callbacks.onError(
+        'ERROR',
+        message || 'تعذر تشغيل التعرف الصوتي. تحقق من صلاحية الميكروفون وخدمة التعرف على الكلام.'
+      );
+    }
+  }
+
+  finishListening(): void {
+    if (this.listening) void SpeechRecognition.stop().catch(() => undefined);
+  }
+
+  stopListening(): void {
+    if (this.listening) void SpeechRecognition.stop().catch(() => undefined);
+    this.listening = false;
+  }
+}
+
 export class HybridSpeechRecognitionProvider implements SpeechRecognitionEngine {
   readonly providerName = 'Hybrid Arabic Speech Engine';
+  private nativeProvider = new CapacitorNativeSpeechProvider();
   private geminiProvider = new GeminiAudioSpeechProvider();
   private webProvider = new WebSpeechRecognitionProvider();
   private activeProvider: SpeechRecognitionEngine | null = null;
 
   isSupported(): boolean {
-    return this.geminiProvider.isSupported() || this.webProvider.isSupported();
+    return this.nativeProvider.isSupported() || this.geminiProvider.isSupported() || this.webProvider.isSupported();
   }
 
   isLikelyOfflineCapable(): boolean {
@@ -1234,8 +1321,13 @@ export class HybridSpeechRecognitionProvider implements SpeechRecognitionEngine 
     callbacks: SpeechRecognitionCallbacks
   ): Promise<void> {
     this.stopListening();
-    // Prefer real microphone recording + server Gemini recognition whenever MediaRecorder is available
-    // (works reliably across iframes and on short single-syllable Arabic letter utterances).
+    // On Android, use the native recognizer so Android itself handles runtime mic permission.
+    if (this.nativeProvider.isSupported()) {
+      this.activeProvider = this.nativeProvider;
+      await this.nativeProvider.startListening(targetLetter, callbacks);
+      return;
+    }
+    // In browsers, use microphone capture + server-side Gemini recognition.
     if (this.geminiProvider.isSupported()) {
       this.activeProvider = this.geminiProvider;
       await this.geminiProvider.startListening(targetLetter, callbacks);
@@ -1251,12 +1343,14 @@ export class HybridSpeechRecognitionProvider implements SpeechRecognitionEngine 
   }
 
   stopListening(): void {
+    this.nativeProvider.stopListening();
     this.geminiProvider.stopListening();
     this.webProvider.stopListening();
     this.activeProvider = null;
   }
 
   release(): void {
+    this.nativeProvider.stopListening();
     this.geminiProvider.release();
     this.webProvider.stopListening();
     this.activeProvider = null;

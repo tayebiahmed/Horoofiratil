@@ -21,7 +21,8 @@ jobs:
 
     - name: Install Dependencies & Build Web App
       run: |
-        npm install
+        npm install --no-audit --no-fund
+        npm run lint
         npm run build
 
     - name: Set up JDK 17

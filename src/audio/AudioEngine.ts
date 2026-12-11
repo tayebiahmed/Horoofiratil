@@ -440,9 +440,41 @@ class AudioEngine {
     }
 
     const playWithHtmlAudioFallback = () => {
+      const speakLocally = () => {
+        if (generation !== this.playGeneration) return;
+        const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+        if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+          this.setSpeaking(false);
+          onDone?.();
+          return;
+        }
+        try {
+          synth.cancel();
+          const utterance = new SpeechSynthesisUtterance(
+            decodeURIComponent(url.includes('?text=') ? url.split('?text=')[1].split('&')[0] : '')
+          );
+          utterance.lang = 'ar-SA';
+          utterance.rate = this.computePlaybackRate(settings.speechSpeed);
+          utterance.volume = Math.min(1, Math.max(0, settings.volume));
+          utterance.onend = () => {
+            if (generation !== this.playGeneration) return;
+            this.setSpeaking(false);
+            onDone?.();
+          };
+          utterance.onerror = () => {
+            if (generation !== this.playGeneration) return;
+            this.setSpeaking(false);
+            onDone?.();
+          };
+          synth.speak(utterance);
+        } catch {
+          this.setSpeaking(false);
+          onDone?.();
+        }
+      };
+
       if (generation !== this.playGeneration || typeof Audio === 'undefined') {
-        this.setSpeaking(false);
-        onDone?.();
+        speakLocally();
         return;
       }
       const el = new Audio(url);
@@ -458,14 +490,12 @@ class AudioEngine {
       el.onerror = () => {
         if (generation !== this.playGeneration) return;
         this.activeElement = null;
-        this.setSpeaking(false);
-        onDone?.();
+        speakLocally();
       };
       void el.play().catch(() => {
         if (generation !== this.playGeneration) return;
         this.activeElement = null;
-        this.setSpeaking(false);
-        onDone?.();
+        speakLocally();
       });
     };
 

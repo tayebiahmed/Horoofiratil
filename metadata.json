@@ -1,0 +1,6 @@
+{
+  "name": "حروفي الذكية – Huroofi Smart",
+  "description": "تطبيق تعليمي تفاعلي لتعليم الأطفال الحروف العربية الـ28 بالنطق الصوتي والألعاب والمستويات التعليمية.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

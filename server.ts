@@ -467,6 +467,50 @@ async function startServer(): Promise<void> {
     }
   });
 
+  // Child-safe math tutor. The Gemini API key remains server-side only.
+  app.post('/api/math-tutor', async (req: Request, res: Response) => {
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({ error: 'المعلّم الذكي غير مفعّل حالياً.' });
+      return;
+    }
+
+    const body = req.body as { question?: unknown; level?: unknown; context?: unknown };
+    const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 500) : '';
+    const level = typeof body?.level === 'string' ? body.level.slice(0, 40) : 'مبتدئ';
+    const context = typeof body?.context === 'string' ? body.context.slice(0, 240) : '';
+    if (!question) {
+      res.status(400).json({ error: 'اكتب سؤالاً قصيراً أولاً.' });
+      return;
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: `مستوى الطفل: ${level}. سياق الدرس: ${context}. سؤال الطفل: ${question}` }],
+          },
+        ],
+        config: {
+          systemInstruction:
+            'أنت معلّم رياضيات لطيف وآمن للأطفال في المرحلة الابتدائية. أجب بالعربية البسيطة المناسبة لطفل صغير. اشرح خطوة واحدة في كل مرة، واستعمل أمثلة من الخشيبات أو الأشياء اليومية. لا تعطِ الجواب فقط؛ اطرح سؤالاً صغيراً أو تلميحاً يساعد الطفل على التفكير. اجعل الإجابة قصيرة (بحد أقصى 100 كلمة). لا تطلب الاسم أو العمر أو الموقع أو أي بيانات شخصية. إذا كان السؤال خارج التعليم، أعد الطفل بلطف إلى الرياضيات.',
+          temperature: 0.35,
+          maxOutputTokens: 220,
+        },
+      });
+      const answer = (response.text ?? '').trim();
+      if (!answer) {
+        res.status(502).json({ error: 'لم يصل رد من المعلّم الذكي. حاول مرة أخرى.' });
+        return;
+      }
+      res.json({ answer });
+    } catch (err: unknown) {
+      console.error('[api/math-tutor] Gemini error:', getErrStatus(err));
+      res.status(502).json({ error: 'تعذر الاتصال بالمعلّم الذكي حالياً. حاول لاحقاً.' });
+    }
+  });
+
   // Unified natural Gemini Kore voice cache (ZERO robotic fallback anywhere)
   const TTS_CACHE_DIR = path.resolve(__dirname, 'node_modules', '.tts_cache_v4');
   if (!fs.existsSync(TTS_CACHE_DIR)) {

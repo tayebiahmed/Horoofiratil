@@ -23,6 +23,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
   const [mode, setMode] = useState<MathMode>('numbers');
   const [number, setNumber] = useState(7);
   const [sticks, setSticks] = useState(3);
+  const [hundreds, setHundreds] = useState(1);
   const [tens, setTens] = useState(2);
   const [ones, setOnes] = useState(4);
   const [operation, setOperation] = useState<'+' | '−' | '×' | '÷'>('+');
@@ -139,8 +140,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
       {mode === 'abacus' && (
         <section className="rounded-3xl bg-white border border-emerald-100 p-5 sm:p-7 space-y-5">
           <div><h2 className="text-2xl font-black">المعداد: الآحاد والعشرات</h2><p className="text-slate-500">حرّك الخرز لتكوين العدد.</p></div>
-          <div className="rounded-3xl bg-amber-50 border-4 border-amber-300 p-4 sm:p-7 grid grid-cols-2 gap-5">
-            {[{ label: 'العشرات', value: tens, set: setTens, color: 'bg-rose-500' }, { label: 'الآحاد', value: ones, set: setOnes, color: 'bg-sky-500' }].map((col) => (
+          <div className="rounded-3xl bg-amber-50 border-4 border-amber-300 p-4 sm:p-7 grid grid-cols-3 gap-3 sm:gap-5">
+            {[{ label: 'المئات', value: hundreds, set: setHundreds, color: 'bg-violet-500' }, { label: 'العشرات', value: tens, set: setTens, color: 'bg-rose-500' }, { label: 'الآحاد', value: ones, set: setOnes, color: 'bg-sky-500' }].map((col) => (
               <div key={col.label} className="space-y-3 text-center">
                 <div className="font-black text-amber-950">{col.label}</div>
                 <div className="min-h-40 rounded-2xl bg-amber-100 border-2 border-amber-200 flex flex-wrap content-center justify-center items-center gap-2 p-3">
@@ -154,7 +155,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
               </div>
             ))}
           </div>
-          <div className="text-center rounded-2xl bg-emerald-50 p-5"><div className="text-sm font-bold text-emerald-700">العدد الذي صنعته</div><div className="text-5xl font-black text-emerald-800 tabular-nums">{tens * 10 + ones}</div><p className="text-emerald-700 font-bold mt-2">{tens} عشرات و {ones} آحاد</p></div>
+          <div className="text-center rounded-2xl bg-emerald-50 p-5"><div className="text-sm font-bold text-emerald-700">العدد الذي صنعته</div><div className="text-5xl font-black text-emerald-800 tabular-nums">{hundreds * 100 + tens * 10 + ones}</div><p className="text-emerald-700 font-bold mt-2">{hundreds} مئات و {tens} عشرات و {ones} آحاد</p></div>
         </section>
       )}
 

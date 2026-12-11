@@ -213,6 +213,22 @@ function getRetryPhrasesForName(name: string): string[] {
   return [`أَعِدْ يَا ${name}!`];
 }
 
+function extractSpeechTextFromUrl(url: string): string {
+  try {
+    const parsed = new URL(url, window.location.href);
+    const rawParts = parsed.searchParams.get('parts');
+    if (rawParts) {
+      const parts = JSON.parse(rawParts) as unknown;
+      if (Array.isArray(parts)) {
+        return parts.filter((part): part is string => typeof part === 'string').join('، ');
+      }
+    }
+    return parsed.searchParams.get('text') ?? '';
+  } catch {
+    return '';
+  }
+}
+
 class AudioEngine {
   private audioCtx: AudioContext | null = null;
   private speakTimer: number | null = null;
@@ -450,9 +466,13 @@ class AudioEngine {
         }
         try {
           synth.cancel();
-          const utterance = new SpeechSynthesisUtterance(
-            decodeURIComponent(url.includes('?text=') ? url.split('?text=')[1].split('&')[0] : '')
-          );
+          const localText = extractSpeechTextFromUrl(url);
+          if (!localText.trim()) {
+            this.setSpeaking(false);
+            onDone?.();
+            return;
+          }
+          const utterance = new SpeechSynthesisUtterance(localText);
           utterance.lang = 'ar-SA';
           utterance.rate = this.computePlaybackRate(settings.speechSpeed);
           utterance.volume = Math.min(1, Math.max(0, settings.volume));

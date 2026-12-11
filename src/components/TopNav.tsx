@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Award,
   BookOpen,
+  Calculator,
   Gamepad2,
   Home,
   Layers,
@@ -26,6 +27,7 @@ const NAV_ITEMS: { id: AppView; label: string }[] = [
   { id: 'letters', label: 'الحروف' },
   { id: 'stories', label: 'القصص' },
   { id: 'games', label: 'الألعاب' },
+  { id: 'math', label: 'الرياضيات' },
   { id: 'levels', label: 'المستويات' },
   { id: 'achievements', label: 'إنجازاتي' },
 ];
@@ -159,7 +161,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         aria-label="التنقل السريع"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-sky-100"
       >
-        <div className="grid grid-cols-5 h-14 items-center">
+        <div className="grid grid-cols-6 h-14 items-center">
           <button
             type="button"
             onClick={() => onNavigate('home')}
@@ -181,6 +183,14 @@ export const TopNav: React.FC<TopNavProps> = ({
           >
             <BookOpen className="w-4 h-4" aria-hidden="true" />
             <span>الحروف</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('math')}
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold ${currentView === 'math' ? 'text-amber-600' : 'text-slate-500'}`}
+          >
+            <Calculator className="w-4 h-4" aria-hidden="true" />
+            <span>الحساب</span>
           </button>
           <button
             type="button"

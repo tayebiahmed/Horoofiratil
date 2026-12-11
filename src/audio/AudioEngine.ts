@@ -1,6 +1,8 @@
 import { ARABIC_LETTERS } from '../data/lettersData';
 import { AppSettings, ArabicLetter } from '../models/types';
 import { apiUrl } from '../api';
+import { Capacitor } from '@capacitor/core';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
 
 /**
  * Full Tashkeel-vocalized Arabic strings for crystal-clear unified TTS pronunciation
@@ -519,6 +521,29 @@ class AudioEngine {
       });
     };
 
+    // Native Android/iOS TTS is the primary offline-capable speech path.
+    // It does not depend on the remote /api/tts endpoint or WebView audio context.
+    if (Capacitor.isNativePlatform()) {
+      const localText = extractSpeechTextFromUrl(url);
+      if (localText.trim()) {
+        void TextToSpeech.speak({
+          text: localText,
+          lang: 'ar-SA',
+          rate: this.computePlaybackRate(settings.speechSpeed),
+          pitch: 1.08,
+          volume: Math.min(1, Math.max(0, settings.volume)),
+        }).then(() => {
+          if (generation !== this.playGeneration) return;
+          this.setSpeaking(false);
+          onDone?.();
+        }).catch(() => {
+          if (generation !== this.playGeneration) return;
+          playWithHtmlAudioFallback();
+        });
+        return;
+      }
+    }
+
     if (!ctx) {
       playWithHtmlAudioFallback();
       return;
@@ -797,6 +822,12 @@ class AudioEngine {
 
   playSuccessChime(settings: AppSettings): void {
     if (!settings.soundEnabled) return;
+    if (typeof Audio !== 'undefined') {
+      const clip = new Audio('/audio/feedback/correct_1.mp3');
+      clip.volume = Math.min(1, Math.max(0, settings.volume));
+      void clip.play().catch(() => undefined);
+      return;
+    }
     const ctx = this.getContext();
     if (!ctx) return;
 
@@ -810,6 +841,12 @@ class AudioEngine {
 
   playGentleRetryTone(settings: AppSettings): void {
     if (!settings.soundEnabled) return;
+    if (typeof Audio !== 'undefined') {
+      const clip = new Audio('/audio/feedback/retry_1.mp3');
+      clip.volume = Math.min(1, Math.max(0, settings.volume));
+      void clip.play().catch(() => undefined);
+      return;
+    }
     const ctx = this.getContext();
     if (!ctx) return;
 

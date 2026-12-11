@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight, Brain, Calculator, CheckCircle2, ChevronLeft, ChevronRight,
-  Lightbulb, Minus, Plus, RotateCcw, Sparkles, Trophy, Volume2, X
+  ArrowRight, Brain, Calculator, CheckCircle2, ChevronLeft,
+  Minus, Plus, RotateCcw, Sparkles, Trophy, Volume2
 } from 'lucide-react';
 
 type MathMode = 'numbers' | 'sticks' | 'abacus' | 'operations' | 'games';
@@ -37,7 +37,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
   const [tutorLoading, setTutorLoading] = useState(false);
 
   const result = operation === '+' ? left + right : operation === '−' ? left - right : operation === '×' ? left * right : right === 0 ? 0 : left / right;
-  const options = useMemo(() => [result, result + 1, Math.max(0, result - 1)].sort((a, b) => ((a * 7 + quizIndex) % 5) - ((b * 7 + quizIndex) % 5)), [result, quizIndex]);
+  const options = useMemo(() => [...new Set([result, result + 1, Math.max(0, result - 1)])].sort((a, b) => ((a * 7 + quizIndex) % 5) - ((b * 7 + quizIndex) % 5)), [result, quizIndex]);
 
   const askTutor = async () => {
     const question = tutorQuestion.trim();

@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { ARABIC_LETTERS } from '../data/lettersData';
 import {
   ArabicLetter,
@@ -545,7 +546,7 @@ export class GeminiAudioSpeechProvider implements SpeechRecognitionEngine {
         this.abortController?.abort();
       }, 6500);
 
-      const res = await fetch('/api/recognize-letter', {
+      const res = await fetch(apiUrl('/api/recognize-letter'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

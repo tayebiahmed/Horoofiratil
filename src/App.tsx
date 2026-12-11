@@ -22,6 +22,7 @@ import { AchievementsView } from './ui/progress/AchievementsView';
 import { ParentDashboardView } from './ui/parent/ParentDashboardView';
 import { StoriesView } from './ui/stories/StoriesView';
 import { ChildSetupModal } from './components/ChildSetupModal';
+import { MathLearningView } from './ui/math/MathLearningView';
 
 export default function App() {
   const [db, setDb] = useState(() => loadDatabase());
@@ -131,6 +132,20 @@ export default function App() {
           ...prev.settings,
           ...partial,
         },
+      };
+      saveDatabase(next);
+      return next;
+    });
+  }, []);
+
+
+  const handleEarnMathStar = useCallback((count: number) => {
+    setDb((prev) => {
+      const next = {
+        ...prev,
+        stars: prev.stars + count,
+        mathStars: prev.mathStars + count,
+        mathExercisesCompleted: prev.mathExercisesCompleted + 1,
       };
       saveDatabase(next);
       return next;
@@ -296,7 +311,11 @@ export default function App() {
           />
         )}
 
-        {currentView === 'achievements' && <AchievementsView db={db} />}
+        {currentView === 'math' && (
+          <MathLearningView onBack={() => handleNavigate('home')} onEarnStar={handleEarnMathStar} stars={db.mathStars} />
+        )}
+
+        {currentView === 'achievements' && <AchievementsView db={db} />
 
         {currentView === 'parent' && (
           <ParentDashboardView

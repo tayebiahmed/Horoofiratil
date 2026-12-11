@@ -526,20 +526,32 @@ class AudioEngine {
     if (Capacitor.isNativePlatform()) {
       const localText = extractSpeechTextFromUrl(url);
       if (localText.trim()) {
-        void TextToSpeech.speak({
-          text: localText,
-          lang: 'ar-SA',
-          rate: this.computePlaybackRate(settings.speechSpeed),
-          pitch: 1.08,
-          volume: Math.min(1, Math.max(0, settings.volume)),
-        }).then(() => {
-          if (generation !== this.playGeneration) return;
-          this.setSpeaking(false);
-          onDone?.();
-        }).catch(() => {
-          if (generation !== this.playGeneration) return;
-          playWithHtmlAudioFallback();
-        });
+        void (async () => {
+          try {
+            const language = await TextToSpeech.isLanguageSupported({ lang: 'ar-SA' });
+            if (!language.supported) {
+              // Ask Android to install the missing speech resources instead of failing silently.
+              await TextToSpeech.openInstall().catch(() => undefined);
+              const retryLanguage = await TextToSpeech.isLanguageSupported({ lang: 'ar-SA' });
+              if (!retryLanguage.supported) {
+                throw new Error('Arabic speech data is not installed on this device.');
+              }
+            }
+            await TextToSpeech.speak({
+              text: localText,
+              lang: 'ar-SA',
+              rate: this.computePlaybackRate(settings.speechSpeed),
+              pitch: 1.08,
+              volume: Math.min(1, Math.max(0, settings.volume)),
+            });
+            if (generation !== this.playGeneration) return;
+            this.setSpeaking(false);
+            onDone?.();
+          } catch {
+            if (generation !== this.playGeneration) return;
+            playWithHtmlAudioFallback();
+          }
+        })();
         return;
       }
     }

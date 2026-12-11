@@ -315,7 +315,7 @@ export default function App() {
           <MathLearningView onBack={() => handleNavigate('home')} onEarnStar={handleEarnMathStar} stars={db.mathStars} />
         )}
 
-        {currentView === 'achievements' && <AchievementsView db={db} />
+        {currentView === 'achievements' && <AchievementsView db={db} />}
 
         {currentView === 'parent' && (
           <ParentDashboardView

@@ -385,6 +385,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </button>
       </section>
+
+      <button
+        type="button"
+        onClick={() => onNavigate('math')}
+        className="w-full rounded-3xl p-4 sm:p-5 bg-gradient-to-l from-amber-400 via-orange-400 to-rose-400 border-2 border-amber-500 border-b-[6px] border-b-orange-600 text-white flex items-center justify-between gap-4 text-right shadow-sm tactile-push"
+      >
+        <div className="flex items-center gap-3">
+          <span className="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-3xl">🧮</span>
+          <div>
+            <div className="font-display text-xl font-black">مغامرة الأرقام والحساب</div>
+            <div className="text-sm font-bold text-white/90">خشيبات خشبية، معداد، جمع وطرح وألعاب حسابية</div>
+          </div>
+        </div>
+        <ChevronLeft className="w-6 h-6 shrink-0" />
+      </button>
     </div>
   );
 };

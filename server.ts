@@ -255,6 +255,31 @@ async function startServer(): Promise<void> {
   const app = express();
   app.use(express.json({ limit: '4mb' }));
 
+  // Allow the native Capacitor WebView and explicitly configured web origins.
+  const allowedOrigins = new Set([
+    'capacitor://localhost',
+    'http://localhost',
+    'https://localhost',
+    ...(process.env.ALLOWED_APP_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ]);
+  app.use((req: Request, res: Response, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    }
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.post('/api/recognize-letter', async (req: Request, res: Response) => {
     if (!process.env.GEMINI_API_KEY) {
       res.status(500).json({
@@ -464,6 +489,50 @@ async function startServer(): Promise<void> {
       res.status(502).json({
         error: 'حدث خطأ مؤقت أثناء تحليل الصوت. حاول مرة أخرى.',
       });
+    }
+  });
+
+  // Child-safe math tutor. The Gemini API key remains server-side only.
+  app.post('/api/math-tutor', async (req: Request, res: Response) => {
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({ error: 'المعلّم الذكي غير مفعّل حالياً.' });
+      return;
+    }
+
+    const body = req.body as { question?: unknown; level?: unknown; context?: unknown };
+    const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 500) : '';
+    const level = typeof body?.level === 'string' ? body.level.slice(0, 40) : 'مبتدئ';
+    const context = typeof body?.context === 'string' ? body.context.slice(0, 240) : '';
+    if (!question) {
+      res.status(400).json({ error: 'اكتب سؤالاً قصيراً أولاً.' });
+      return;
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: `مستوى الطفل: ${level}. سياق الدرس: ${context}. سؤال الطفل: ${question}` }],
+          },
+        ],
+        config: {
+          systemInstruction:
+            'أنت معلّم رياضيات لطيف وآمن للأطفال في المرحلة الابتدائية. أجب بالعربية البسيطة المناسبة لطفل صغير. اشرح خطوة واحدة في كل مرة، واستعمل أمثلة من الخشيبات أو الأشياء اليومية. لا تعطِ الجواب فقط؛ اطرح سؤالاً صغيراً أو تلميحاً يساعد الطفل على التفكير. اجعل الإجابة قصيرة (بحد أقصى 100 كلمة). لا تطلب الاسم أو العمر أو الموقع أو أي بيانات شخصية. إذا كان السؤال خارج التعليم، أعد الطفل بلطف إلى الرياضيات.',
+          temperature: 0.35,
+          maxOutputTokens: 220,
+        },
+      });
+      const answer = (response.text ?? '').trim();
+      if (!answer) {
+        res.status(502).json({ error: 'لم يصل رد من المعلّم الذكي. حاول مرة أخرى.' });
+        return;
+      }
+      res.json({ answer });
+    } catch (err: unknown) {
+      console.error('[api/math-tutor] Gemini error:', getErrStatus(err));
+      res.status(502).json({ error: 'تعذر الاتصال بالمعلّم الذكي حالياً. حاول لاحقاً.' });
     }
   });
 

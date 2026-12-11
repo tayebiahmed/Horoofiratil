@@ -1,5 +1,6 @@
 import { ARABIC_LETTERS } from '../data/lettersData';
 import { AppSettings, ArabicLetter } from '../models/types';
+import { apiUrl } from '../api';
 
 /**
  * Full Tashkeel-vocalized Arabic strings for crystal-clear unified TTS pronunciation
@@ -160,12 +161,12 @@ function buildUnifiedTtsUrl(rawText: string): string {
     VOCALIZED_TTS_MAP[commaParts[0]] &&
     VOCALIZED_TTS_MAP[commaParts[1]]
   ) {
-    return `/api/tts?parts=${encodeURIComponent(
+    return apiUrl(`/api/tts?parts=${encodeURIComponent(
       JSON.stringify([
         VOCALIZED_TTS_MAP[commaParts[0]],
         VOCALIZED_TTS_MAP[commaParts[1]],
       ])
-    )}`;
+    )}`);
   }
 
   for (const prefix of COMPOSITE_PREFIX_MATCHERS) {
@@ -177,27 +178,27 @@ function buildUnifiedTtsUrl(rawText: string): string {
       if (posSuffixMatch) {
         const letterTarget = enhanceArabicPronunciation(posSuffixMatch[1]);
         const posPhrase = enhanceArabicPronunciation(posSuffixMatch[2]);
-        return `/api/tts?parts=${encodeURIComponent(
+        return apiUrl(`/api/tts?parts=${encodeURIComponent(
           JSON.stringify([
             enhanceArabicPronunciation(prefix.trim()),
             letterTarget,
             posPhrase,
           ])
-        )}`;
+        )}`);
       }
       if (remainder) {
-        return `/api/tts?parts=${encodeURIComponent(
+        return apiUrl(`/api/tts?parts=${encodeURIComponent(
           JSON.stringify([
             enhanceArabicPronunciation(prefix.trim()),
             enhanceArabicPronunciation(remainder),
           ])
-        )}`;
+        )}`);
       }
     }
   }
 
   const vocalized = enhanceArabicPronunciation(trimmed);
-  return `/api/tts?text=${encodeURIComponent(vocalized)}`;
+  return apiUrl(`/api/tts?text=${encodeURIComponent(vocalized)}`);
 }
 
 function getPraisePhrasesForName(name: string): string[] {
@@ -525,7 +526,7 @@ class AudioEngine {
     }
 
     this.stopAllSpeech();
-    const ttsUrl = `/api/tts?text=${encodeURIComponent(trimmed)}`;
+    const ttsUrl = apiUrl(`/api/tts?text=${encodeURIComponent(trimmed)}`);
     this.playUrlUnified(ttsUrl, settings, onDone);
   }
 
@@ -570,7 +571,7 @@ class AudioEngine {
       VOCALIZED_TTS_MAP[letter.letterName] ?? letter.letterName,
       VOCALIZED_TTS_MAP[letter.exampleWord] ?? letter.exampleWord,
     ];
-    const url = `/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`;
+    const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
     this.playUrlUnified(url, settings);
   }
 
@@ -590,7 +591,7 @@ class AudioEngine {
       VOCALIZED_TTS_MAP[letter.letterName] ?? letter.letterName,
       VOCALIZED_TTS_MAP[letter.exampleWord] ?? letter.exampleWord,
     ];
-    const url = `/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`;
+    const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
     this.playUrlUnified(url, settings, onDone);
   }
 
@@ -619,7 +620,7 @@ class AudioEngine {
         enhanceArabicPronunciation(phrases[0]),
         ...splitExtra,
       ];
-      const url = `/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`;
+      const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
       this.playUrlUnified(url, settings, onDone);
       return;
     }
@@ -664,7 +665,7 @@ class AudioEngine {
         enhanceArabicPronunciation(phrases[0]),
         enhanceArabicPronunciation(extraText),
       ];
-      const url = `/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`;
+      const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
       this.playUrlUnified(url, settings, onDone);
       return;
     }

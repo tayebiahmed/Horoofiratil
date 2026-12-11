@@ -18,6 +18,8 @@ export interface HuroofiDatabaseState {
   lastActiveDate: string | null;
   totalLearningSeconds: number;
   similarGameCorrectCount: number;
+  mathStars: number;
+  mathExercisesCompleted: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -56,6 +58,8 @@ export function createDefaultState(): HuroofiDatabaseState {
     lastActiveDate: new Date().toISOString().slice(0, 10),
     totalLearningSeconds: 0,
     similarGameCorrectCount: 0,
+    mathStars: 0,
+    mathExercisesCompleted: 0,
   };
 }
 
@@ -123,6 +127,8 @@ export function loadDatabase(): HuroofiDatabaseState {
         typeof parsed.similarGameCorrectCount === 'number'
           ? parsed.similarGameCorrectCount
           : 0,
+      mathStars: typeof parsed.mathStars === 'number' ? parsed.mathStars : 0,
+      mathExercisesCompleted: typeof parsed.mathExercisesCompleted === 'number' ? parsed.mathExercisesCompleted : 0,
     };
   } catch {
     return createDefaultState();

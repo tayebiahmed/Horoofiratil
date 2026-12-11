@@ -10,7 +10,8 @@ export type AppView =
   | 'levels'
   | 'games'
   | 'achievements'
-  | 'parent';
+  | 'parent'
+  | 'math';
 
 export type RecognitionState =
   | 'IDLE'

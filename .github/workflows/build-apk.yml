@@ -17,12 +17,14 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20
-        cache: 'npm'
+        node-version: 22
 
     - name: Install Dependencies & Build Web App
+      env:
+        VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
       run: |
-        npm install
+        npm install --no-audit --no-fund
+        npm run lint
         npm run build
 
     - name: Set up JDK 17
@@ -32,13 +34,17 @@ jobs:
         java-version: '17'
 
     - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
+      uses: android-actions/setup-android@v4
+      with:
+        packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
     - name: Initialize Capacitor & Android Platform
       run: |
-        npm install @capacitor/core @capacitor/cli @capacitor/android
-        npx cap init "Huroofi Smart" "com.huroofismart.app" --web-dir dist
+        npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        rm -f capacitor.config.ts
+        printf '{\"appId\":\"com.huroofismart.app\",\"appName\":\"Huroofi Smart\",\"webDir\":\"dist\"}\n' > capacitor.config.json
         npx cap add android
+        sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
 
     - name: Build Debug APK with Gradle
       run: |

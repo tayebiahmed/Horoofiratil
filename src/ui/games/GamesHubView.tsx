@@ -327,24 +327,8 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
         activeGame === 'similar_letters'
       );
       audioEngine.playSuccessChime(db.settings);
-      let advanced = false;
-      const scheduleNext = (delay: number) => {
-        if (advanced) return;
-        advanced = true;
-        clearAutoNext();
-        autoNextTimerRef.current = window.setTimeout(() => {
-          handleNextRound();
-        }, delay);
-      };
-      autoNextTimerRef.current = window.setTimeout(() => {
-        if (!advanced) {
-          advanced = true;
-          handleNextRound();
-        }
-      }, 3600);
-      audioEngine.speakChildPraise(db.settings, undefined, () => {
-        scheduleNext(350);
-      });
+      // Keep the correct answer visible. The child advances only after pressing "التالي".
+      audioEngine.speakChildPraise(db.settings);
     } else {
       const childName = db.settings.childName || 'محمد';
       const retryPhrases = [

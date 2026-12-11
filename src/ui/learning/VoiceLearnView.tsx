@@ -175,31 +175,11 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
       setSessionCompletedCount((c) => c + 1);
       onRecordAttempt(currentLetter.id, true);
 
-      let advanced = false;
-      const triggerAdvanceAfterPause = (pauseMs: number) => {
-        if (!isMountedRef.current || advanced) return;
-        advanced = true;
-        clearAutoAdvanceTimers();
-        setAutoAdvanceSeconds(1);
-        autoAdvanceTimerRef.current = window.setTimeout(() => {
-          if (isMountedRef.current) handleNextLetter();
-        }, pauseMs);
-      };
-
-      // Safety cap so muted/blocked audio still transitions cleanly
-      autoAdvanceTimerRef.current = window.setTimeout(() => {
-        if (isMountedRef.current && !advanced) {
-          advanced = true;
-          handleNextLetter();
-        }
-      }, 6500);
-
+      // Keep the successful letter on screen until the child chooses to continue.
+      // This prevents short speech clips or timing fallbacks from skipping learning content.
       audioEngine.speakChildPraise(
         db.settings,
-        `${currentLetter.letterName}، ${currentLetter.exampleWord}`,
-        () => {
-          triggerAdvanceAfterPause(550);
-        }
+        `${currentLetter.letterName}، ${currentLetter.exampleWord}`
       );
       audioEngine.playSuccessChime(db.settings);
     } else if (result.state === 'INCORRECT') {
@@ -475,7 +455,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
                 <div className="text-sm font-extrabold text-emerald-900">
                   {autoAdvanceSeconds !== null
                     ? 'جاري الانتقال للحرف التالي...'
-                    : 'أحسنت! استمع للنطق الصحيح...'}
+                    : 'أحسنت! خذ وقتك، ثم اضغط الحرف التالي.'}
                 </div>
                 <button
                   type="button"

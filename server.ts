@@ -255,6 +255,31 @@ async function startServer(): Promise<void> {
   const app = express();
   app.use(express.json({ limit: '4mb' }));
 
+  // Allow the native Capacitor WebView and explicitly configured web origins.
+  const allowedOrigins = new Set([
+    'capacitor://localhost',
+    'http://localhost',
+    'https://localhost',
+    ...(process.env.ALLOWED_APP_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ]);
+  app.use((req: Request, res: Response, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    }
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.post('/api/recognize-letter', async (req: Request, res: Response) => {
     if (!process.env.GEMINI_API_KEY) {
       res.status(500).json({

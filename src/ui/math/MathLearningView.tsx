@@ -32,9 +32,33 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
   const [feedback, setFeedback] = useState('');
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  const [tutorQuestion, setTutorQuestion] = useState('');
+  const [tutorAnswer, setTutorAnswer] = useState('');
+  const [tutorLoading, setTutorLoading] = useState(false);
 
   const result = operation === '+' ? left + right : operation === '−' ? left - right : operation === '×' ? left * right : right === 0 ? 0 : left / right;
   const options = useMemo(() => [result, result + 1, Math.max(0, result - 1)].sort((a, b) => ((a * 7 + quizIndex) % 5) - ((b * 7 + quizIndex) % 5)), [result, quizIndex]);
+
+  const askTutor = async () => {
+    const question = tutorQuestion.trim();
+    if (!question || tutorLoading) return;
+    setTutorLoading(true);
+    setTutorAnswer('');
+    try {
+      const response = await fetch('/api/math-tutor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, level: 'مبتدئ', context: 'تعليم الأرقام والخشيبات والجمع والطرح' }),
+      });
+      const data = await response.json() as { answer?: string; error?: string };
+      if (!response.ok) throw new Error(data.error || 'تعذر الحصول على الإجابة.');
+      setTutorAnswer(data.answer || 'لنحاول بسؤال آخر!');
+    } catch (error) {
+      setTutorAnswer(error instanceof Error ? error.message : 'حدث خطأ مؤقت.');
+    } finally {
+      setTutorLoading(false);
+    }
+  };
 
   const speak = (text: string) => {
     if ('speechSynthesis' in window) {
@@ -163,9 +187,17 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
         {modes.map((item) => <button key={item.id} onClick={() => setMode(item.id)} className={`text-right rounded-2xl p-4 border-2 transition-all tactile-push ${mode === item.id ? 'bg-slate-900 border-slate-900 text-white shadow-lg' : 'bg-white border-slate-100 hover:border-sky-200 text-slate-800'}`}><div className="flex items-center justify-between mb-2"><span>{item.icon}</span>{mode === item.id && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}</div><div className="font-black">{item.title}</div><div className={`text-xs mt-1 ${mode === item.id ? 'text-slate-300' : 'text-slate-500'}`}>{item.subtitle}</div></button>)}
       </section>
 
-      <section className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0"><Lightbulb className="w-5 h-5" /></div>
-        <div><div className="font-black text-indigo-950">المعلّم الذكي</div><p className="text-sm text-indigo-800">سيشرح المساعد الذكي المسائل خطوة بخطوة، ويقدّم تلميحات مناسبة لمستوى الطفل عند تفعيل خدمة Gemini على الخادم.</p></div>
+      <section className="rounded-3xl border border-indigo-100 bg-indigo-50 p-5 space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0"><Brain className="w-5 h-5" /></div>
+          <div><div className="font-black text-indigo-950 text-lg">المعلّم الذكي Gemini</div><p className="text-sm text-indigo-800">اسأل عن مسألة، وسيشرح لك خطوة بخطوة مع أمثلة بالخشيبات.</p></div>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input value={tutorQuestion} onChange={(event) => setTutorQuestion(event.target.value)} maxLength={500} placeholder="مثلاً: كيف نحسب 3 + 2؟" className="min-w-0 flex-1 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-slate-900 outline-none focus:ring-2 focus:ring-indigo-300" />
+          <button type="button" disabled={!tutorQuestion.trim() || tutorLoading} onClick={askTutor} className="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-3 font-extrabold inline-flex items-center justify-center gap-2">{tutorLoading ? 'يفكر...' : 'اسأل المعلّم'} <Sparkles className="w-4 h-4" /></button>
+        </div>
+        {tutorAnswer && <div className="rounded-2xl bg-white border border-indigo-100 p-4 text-indigo-950 font-semibold whitespace-pre-wrap">{tutorAnswer}</div>}
+        <p className="text-xs text-indigo-700">لا يحتاج الطفل إلى حساب أو إدخال معلومات شخصية. مفتاح Gemini محفوظ على الخادم فقط.</p>
       </section>
     </div>
   );

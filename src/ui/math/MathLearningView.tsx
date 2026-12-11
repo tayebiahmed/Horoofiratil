@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { apiUrl } from '../../api';
 import {
   ArrowRight, Brain, Calculator, CheckCircle2, ChevronLeft,
   Minus, Plus, RotateCcw, Sparkles, Trophy, Volume2
@@ -46,7 +47,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
     setTutorLoading(true);
     setTutorAnswer('');
     try {
-      const response = await fetch('/api/math-tutor', {
+      const response = await fetch(apiUrl('/api/math-tutor'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question, level: 'مبتدئ', context: 'تعليم الأرقام والخشيبات والجمع والطرح' }),

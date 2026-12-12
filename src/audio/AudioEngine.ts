@@ -313,6 +313,10 @@ class AudioEngine {
       this.speakTimer = null;
     }
     this.stopCurrentOutputNodes();
+    // Stop Android's native TTS too; Web Audio cleanup alone cannot stop it.
+    if (Capacitor.isNativePlatform()) {
+      void TextToSpeech.stop().catch(() => undefined);
+    }
     for (const osc of this.activeToneNodes) {
       try {
         osc.onended = null;
@@ -389,7 +393,7 @@ class AudioEngine {
    * in the background when entering a game or learning activity.
    */
   prefetchEncouragement(childName?: string): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return;
     const name = (childName || 'محمد').trim() || 'محمد';
     if (this.prefetchedNames.has(name)) return;
     this.prefetchedNames.add(name);
@@ -530,6 +534,9 @@ class AudioEngine {
       if (localText.trim()) {
         void (async () => {
           try {
+            // Serialize native speech: finish the previous utterance before starting this one.
+            await TextToSpeech.stop().catch(() => undefined);
+            if (generation !== this.playGeneration) return;
             const language = await TextToSpeech.isLanguageSupported({ lang: 'ar-SA' });
             if (!language.supported) {
               // Ask Android to install the missing speech resources instead of failing silently.

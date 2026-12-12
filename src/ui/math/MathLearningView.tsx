@@ -17,7 +17,14 @@ const modes: { id: MathMode; title: string; subtitle: string; icon: React.ReactN
 ];
 
 const Stick = ({ small = false }: { small?: boolean }) => (
-  <span className={`inline-block rounded-full border border-amber-900/30 shadow-[inset_0_2px_2px_rgba(255,255,255,.5),0_2px_2px_rgba(80,40,10,.18)] bg-gradient-to-b from-amber-200 via-amber-500 to-amber-700 ${small ? 'w-2 h-8' : 'w-3 h-12'}`} />
+  <span aria-hidden="true" className={`inline-block rounded-full border border-amber-900/30 shadow-[inset_0_2px_2px_rgba(255,255,255,.5),0_2px_2px_rgba(80,40,10,.18)] bg-gradient-to-b from-amber-200 via-amber-500 to-amber-700 ${small ? 'w-2 h-8' : 'w-3 h-12'}`} />
+);
+
+const StickBundle = ({ count }: { count: number }) => (
+  <div className="flex items-end gap-1 rounded-xl border border-amber-300 bg-amber-100/80 p-2" aria-label={`حزمة من ${count} خشيبات`}>
+    {Array.from({ length: count }, (_, i) => <Stick key={i} small />)}
+    <span className="mr-1 text-xs font-black text-amber-900">{count}</span>
+  </div>
 );
 
 export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars }) => {
@@ -125,15 +132,19 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
         <section className="rounded-3xl bg-white border border-amber-100 p-5 sm:p-7 space-y-5">
           <div><h2 className="text-2xl font-black">الخشيبات الخشبية</h2><p className="text-slate-500">أضف خشبية أو أنقصها، ثم عدّها.</p></div>
           <div className="rounded-3xl border-4 border-amber-200 bg-gradient-to-b from-amber-50 to-orange-100 p-5 min-h-48 flex flex-wrap items-end justify-center gap-2 shadow-inner">
-            {Array.from({ length: sticks }, (_, i) => <Stick key={i} />)}
+            {Array.from({ length: Math.floor(sticks / 10) }, (_, i) => <StickBundle key={`t-${i}`} count={10} />)}
+            <div className="flex flex-wrap items-end justify-center gap-1 rounded-xl border border-amber-200 bg-white/70 p-2">
+              {Array.from({ length: sticks % 10 }, (_, i) => <Stick key={`o-${i}`} />)}
+              <span className="text-xs font-black text-amber-900">الآحاد: {sticks % 10}</span>
+            </div>
             {sticks === 0 && <span className="text-amber-800 font-bold self-center">الصندوق فارغ! أضف خشبية.</span>}
           </div>
           <div className="flex items-center justify-center gap-4">
             <button onClick={() => setSticks((v) => Math.max(0, v - 1))} className="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 border-b-4 border-rose-300 flex items-center justify-center"><Minus /></button>
             <div className="text-4xl font-black text-amber-800 tabular-nums min-w-16 text-center">{sticks}</div>
-            <button onClick={() => setSticks((v) => Math.min(30, v + 1))} className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 border-b-4 border-emerald-300 flex items-center justify-center"><Plus /></button>
+            <button onClick={() => setSticks((v) => Math.min(99, v + 1))} className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 border-b-4 border-emerald-300 flex items-center justify-center"><Plus /></button>
           </div>
-          <div className="rounded-2xl bg-amber-50 p-4 text-center font-bold text-amber-900">أنا أرى {sticks} {sticks === 1 ? 'خشبية' : 'خشيبات'} خشبية. هيا نعدّها معاً!</div>
+          <div className="rounded-2xl bg-amber-50 p-4 text-center font-bold text-amber-900 space-y-1"><div className="text-3xl font-black tabular-nums">{sticks}</div><div>{Math.floor(sticks / 10)} عشرات + {sticks % 10} آحاد</div><div>أنا أرى {sticks} خشيبة. هيا نعدّها معاً!</div><button onClick={() => setSticks((v) => Math.min(99, v + 10))} className="mt-2 rounded-xl bg-amber-700 px-4 py-2 text-white">أضف حزمة عشرة</button></div>
           <div className="flex justify-center"><button onClick={() => { setSticks(0); }} className="inline-flex items-center gap-2 text-slate-500 font-bold"><RotateCcw className="w-4 h-4" /> ابدأ من جديد</button></div>
         </section>
       )}
@@ -167,7 +178,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
             {(['+', '−', '×', '÷'] as const).map((op) => <button key={op} onClick={() => { setOperation(op); setAnswer(null); setFeedback(''); }} className={`w-14 h-12 rounded-xl border-2 text-2xl font-black ${operation === op ? 'bg-violet-600 border-violet-800 text-white' : 'bg-violet-50 border-violet-100 text-violet-700'}`}>{op}</button>)}
           </div>
           <div className="rounded-3xl bg-violet-50 p-5 sm:p-8 text-center space-y-4">
-            <div className="text-5xl sm:text-6xl font-black text-violet-900 tabular-nums">{left} {operation} {right} = ؟</div>
+            <div className="mx-auto w-44 rounded-2xl border-2 border-violet-200 bg-white p-4 text-right shadow-inner" aria-label="المسألة الحسابية مرتبة عمودياً"><div className="text-sm font-bold text-violet-500">نحسب من الأعلى إلى الأسفل</div><div className="flex items-center justify-end gap-3 border-b-4 border-violet-300 py-2"><span className="text-3xl font-black text-violet-500">{operation}</span><span className="text-4xl font-black text-violet-900 tabular-nums">{left}</span></div><div className="py-2 text-4xl font-black text-violet-900 tabular-nums">{right}</div><div className="border-t-2 border-dashed border-violet-200 pt-2 text-3xl font-black text-violet-700">= ؟</div></div>
             <div className="flex justify-center flex-wrap gap-2">
               {Array.from({ length: Math.min(12, left) }, (_, i) => <Stick small key={i} />)}
               <span className="text-2xl font-black text-violet-600 self-center mx-2">{operation}</span>

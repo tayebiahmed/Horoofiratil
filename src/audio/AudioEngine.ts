@@ -375,6 +375,8 @@ class AudioEngine {
    */
   prefetchArabic(text: string): void {
     if (typeof window === 'undefined') return;
+    // Android uses the installed native Arabic voice; never prefetch the legacy server voice.
+    if (Capacitor.isNativePlatform()) return;
     const trimmed = text.trim();
     if (!trimmed) return;
     const url = buildUnifiedTtsUrl(trimmed);
@@ -548,8 +550,11 @@ class AudioEngine {
             this.setSpeaking(false);
             onDone?.();
           } catch {
+            // Do not fall back to the legacy remote/robot voice on Android.
+            // Keep the single updated native voice path; report unavailable speech cleanly.
             if (generation !== this.playGeneration) return;
-            playWithHtmlAudioFallback();
+            this.setSpeaking(false);
+            onDone?.();
           }
         })();
         return;

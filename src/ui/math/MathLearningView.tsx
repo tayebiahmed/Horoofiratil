@@ -41,6 +41,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
   const [feedback, setFeedback] = useState('');
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   const [tutorQuestion, setTutorQuestion] = useState('');
   const [tutorAnswer, setTutorAnswer] = useState('');
   const [tutorLoading, setTutorLoading] = useState(false);
@@ -89,12 +90,23 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
   };
 
   const nextQuestion = () => {
-    setLeft((v) => (v + 2 + quizIndex) % 9 + 1);
-    setRight((v) => (v + 1 + quizIndex) % 5 + 1);
+    if (operation === '−') {
+      const a = 3 + ((quizIndex * 3 + 4) % 7);
+      const b = 1 + ((quizIndex * 2 + 1) % (a - 1));
+      setLeft(a); setRight(b);
+    } else if (operation === '÷') {
+      const divisor = 2 + (quizIndex % 4);
+      const quotient = 2 + ((quizIndex * 3) % 5);
+      setLeft(divisor * quotient); setRight(divisor);
+    } else {
+      setLeft(2 + ((quizIndex * 3 + 1) % 8));
+      setRight(1 + ((quizIndex * 2 + 2) % 8));
+    }
     setQuizIndex((v) => v + 1);
     setAnswer(null);
     setFeedback('');
     setQuizDone(false);
+    setShowSteps(false);
   };
 
   return (
@@ -175,10 +187,10 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
         <section className="rounded-3xl bg-white border border-violet-100 p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between gap-3"><div><h2 className="text-2xl font-black">{mode === 'games' ? 'تحدّي الحساب' : 'الحساب خطوة بخطوة'}</h2><p className="text-slate-500">استعمل الخشيبات لمساعدتك في الحل.</p></div><Brain className="w-9 h-9 text-violet-500" /></div>
           <div className="flex flex-wrap justify-center gap-2">
-            {(['+', '−', '×', '÷'] as const).map((op) => <button key={op} onClick={() => { setOperation(op); setAnswer(null); setFeedback(''); }} className={`w-14 h-12 rounded-xl border-2 text-2xl font-black ${operation === op ? 'bg-violet-600 border-violet-800 text-white' : 'bg-violet-50 border-violet-100 text-violet-700'}`}>{op}</button>)}
+            {(['+', '−', '×', '÷'] as const).map((op) => <button key={op} onClick={() => { setOperation(op); setAnswer(null); setFeedback(''); setShowSteps(false); if (op === '−') { setLeft(8); setRight(3); } else if (op === '÷') { setLeft(12); setRight(3); } else { setLeft(4); setRight(3); } }} className={`w-14 h-12 rounded-xl border-2 text-2xl font-black ${operation === op ? 'bg-violet-600 border-violet-800 text-white' : 'bg-violet-50 border-violet-100 text-violet-700'}`}>{op}</button>)}
           </div>
           <div className="rounded-3xl bg-violet-50 p-5 sm:p-8 text-center space-y-4">
-            <div className="mx-auto w-44 rounded-2xl border-2 border-violet-200 bg-white p-4 text-right shadow-inner" aria-label="المسألة الحسابية مرتبة عمودياً"><div className="text-sm font-bold text-violet-500">نحسب من الأعلى إلى الأسفل</div><div className="flex items-center justify-end gap-3 border-b-4 border-violet-300 py-2"><span className="text-3xl font-black text-violet-500">{operation}</span><span className="text-4xl font-black text-violet-900 tabular-nums">{left}</span></div><div className="py-2 text-4xl font-black text-violet-900 tabular-nums">{right}</div><div className="border-t-2 border-dashed border-violet-200 pt-2 text-3xl font-black text-violet-700">= ؟</div></div>
+            <div className="mx-auto w-52 rounded-2xl border-2 border-violet-200 bg-white p-4 text-right shadow-inner" aria-label="المسألة الحسابية مرتبة عمودياً"><div className="mb-2 text-center text-xs font-bold text-violet-500">نرتّب العملية خطوة بخطوة</div><div className="grid grid-cols-[2rem_1fr] items-center gap-x-2"><span /><span className="py-1 text-4xl font-black text-violet-900 tabular-nums">{left}</span><span className="text-3xl font-black text-violet-500">{operation}</span><span className="border-b-4 border-violet-300 py-1 text-4xl font-black text-violet-900 tabular-nums">{right}</span><span /><span className="pt-2 text-3xl font-black text-violet-700">= ؟</span></div></div>
             <div className="flex justify-center flex-wrap gap-2">
               {Array.from({ length: Math.min(12, left) }, (_, i) => <Stick small key={i} />)}
               <span className="text-2xl font-black text-violet-600 self-center mx-2">{operation}</span>
@@ -187,6 +199,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars })
             <div className="grid grid-cols-3 gap-3 max-w-md mx-auto">
               {options.map((v, i) => <button key={`${v}-${i}`} onClick={() => chooseAnswer(v)} className="rounded-2xl bg-white border-2 border-violet-200 py-4 text-2xl font-black text-violet-800 hover:bg-violet-100">{v}</button>)}
             </div>
+            <div className="flex justify-center"><button onClick={() => setShowSteps((v) => !v)} className="rounded-xl border-2 border-violet-200 bg-white px-4 py-2 font-extrabold text-violet-700">{showSteps ? 'إخفاء خطوات الحل' : 'ورّيني خطوات الحل'}</button></div>
+            {showSteps && <div className="mx-auto max-w-lg rounded-2xl border border-violet-200 bg-white p-4 text-right text-violet-950 space-y-2"><div className="font-black text-violet-700">نفكّر معاً:</div>{operation === '+' && <><p>1. نضع {left} خشيبات في المجموعة الأولى.</p><p>2. نضيف إليها {right} خشيبات أخرى.</p><p>3. نعدّ المجموع لنجد {result}.</p></>}{operation === '−' && <><p>1. لدينا {left} خشيبات.</p><p>2. نزيل {right} خشيبات.</p><p>3. نعدّ ما بقي: {result}.</p></>}{operation === '×' && <><p>1. نكوّن {left} مجموعات.</p><p>2. في كل مجموعة {right} خشيبات.</p><p>3. نجمع المجموعات: {result} خشيبة.</p></>}{operation === '÷' && <><p>1. لدينا {left} خشيبة.</p><p>2. نوزّعها بالتساوي على {right} مجموعات.</p><p>3. في كل مجموعة {result} خشيبات.</p></>}</div>}
             {feedback && <div className={`font-extrabold text-lg ${quizDone ? 'text-emerald-700' : 'text-amber-700'}`}>{feedback}</div>}
             <div className="flex justify-center gap-2">
               <button onClick={() => speak(`${left} ${operation} ${right}`)} className="rounded-xl bg-white px-4 py-2 font-bold text-violet-700 inline-flex gap-2 items-center"><Volume2 className="w-4 h-4" /> اسمع المسألة</button>

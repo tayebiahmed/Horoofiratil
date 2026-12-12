@@ -15,6 +15,8 @@ import { audioEngine } from '../../audio/AudioEngine';
 import { HuroofiDatabaseState } from '../../data/database';
 import { ARABIC_LETTERS, WELCOME_MESSAGES } from '../../data/lettersData';
 import { AppView } from '../../models/types';
+import mascotAvatar from '../../assets/images/mascot_avatar_modern_1797002548767.jpg';
+import heroStudio from '../../assets/images/hero_studio_companion_1797002546863.jpg';
 
 interface HomeViewProps {
   db: HuroofiDatabaseState;
@@ -90,7 +92,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               {!mascotImgFailed ? (
                 <img
-                  src="/src/assets/images/mascot_avatar_modern_1797002548767.jpg"
+                  src={mascotAvatar}
                   alt="المرشد حكيم"
                   referrerPolicy="no-referrer"
                   onError={() => setMascotImgFailed(true)}
@@ -200,7 +202,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="lg:col-span-5 relative rounded-[2rem] overflow-hidden border-2 border-sky-200 border-b-[6px] border-b-sky-300 bg-sky-100 min-h-[250px] lg:h-full shadow-sm flex flex-col justify-between">
           {!heroImgFailed ? (
             <img
-              src="/src/assets/images/hero_studio_companion_1797002546863.jpg"
+              src={heroStudio}
               alt="عالم حروفي الذكية"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}

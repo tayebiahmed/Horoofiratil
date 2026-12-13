@@ -181,7 +181,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
         db.settings,
         `${currentLetter.letterName}، ${currentLetter.exampleWord}`
       );
-      audioEngine.playSuccessChime(db.settings);
+      // Keep the personalized spoken praise playing; a later chime would cancel it.
     } else if (result.state === 'INCORRECT') {
       sessionStatsRef.current.incorrect += 1;
       onRecordAttempt(currentLetter.id, false);

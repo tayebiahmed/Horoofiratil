@@ -55,6 +55,28 @@ const matrixRounds: MatrixItem[][] = [
     { emoji: '🍋', name: 'الليمونة', row: 3, col: 2 },
     { emoji: '🍇', name: 'العنب', row: 3, col: 3 },
   ],
+  [
+    { emoji: '🔴', name: 'الدائرة', row: 1, col: 1 },
+    { emoji: '🟦', name: 'المربع', row: 1, col: 2 },
+    { emoji: '🔺', name: 'المثلث', row: 1, col: 3 },
+    { emoji: '⭐', name: 'النجمة', row: 2, col: 1 },
+    { emoji: '❤️', name: 'القلب', row: 2, col: 2 },
+    { emoji: '🌙', name: 'الهلال', row: 2, col: 3 },
+    { emoji: '🔶', name: 'المعين', row: 3, col: 1 },
+    { emoji: '⬭', name: 'الشكل البيضاوي', row: 3, col: 2 },
+    { emoji: '🟩', name: 'المستطيل', row: 3, col: 3 },
+  ],
+  [
+    { emoji: '📘', name: 'الكتاب', row: 1, col: 1 },
+    { emoji: '✏️', name: 'قلم الرصاص', row: 1, col: 2 },
+    { emoji: '🎒', name: 'الحقيبة', row: 1, col: 3 },
+    { emoji: '📏', name: 'المسطرة', row: 2, col: 1 },
+    { emoji: '🖍️', name: 'قلم التلوين', row: 2, col: 2 },
+    { emoji: '📒', name: 'الدفتر', row: 2, col: 3 },
+    { emoji: '🧮', name: 'المعداد', row: 3, col: 1 },
+    { emoji: '🖊️', name: 'القلم', row: 3, col: 2 },
+    { emoji: '📚', name: 'المكتبة', row: 3, col: 3 },
+  ],
 ];
 
 export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, settings }) => {

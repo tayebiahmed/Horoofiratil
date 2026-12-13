@@ -83,6 +83,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
     null
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [manualReviewPending, setManualReviewPending] = useState(false);
 
   const sessionStartRef = useRef<number>(Date.now());
   const sessionStatsRef = useRef<{ correct: number; incorrect: number }>({
@@ -168,6 +169,11 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
     setAudioLevel(0);
     setEvaluation(result);
     setRecognitionState(result.state);
+    if (result.rawTranscript === 'LOCAL_AUDIO_CAPTURE') {
+      setManualReviewPending(true);
+      return;
+    }
+    setManualReviewPending(false);
 
     if (result.state === 'CORRECT') {
       clearAutoAdvanceTimers();
@@ -187,6 +193,29 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
       onRecordAttempt(currentLetter.id, false);
       audioEngine.speakChildRetry(db.settings);
     } else if (result.state === 'UNCLEAR') {
+      audioEngine.speakChildRetry(db.settings);
+    }
+  };
+
+  const confirmOfflinePronunciation = (isCorrect: boolean) => {
+    setManualReviewPending(false);
+    setEvaluation({
+      state: isCorrect ? 'CORRECT' : 'INCORRECT',
+      rawTranscript: 'تأكيد يدوي دون إنترنت',
+      normalizedTranscript: '',
+      confidence: 1,
+      feedbackTitle: isCorrect ? 'أكد ولي الأمر النطق الصحيح' : 'لنحاول مرة أخرى',
+      feedbackMessage: isCorrect ? 'تم تسجيل التقدم محلياً.' : 'استمع إلى المقطع ثم أعد المحاولة.',
+    });
+    setRecognitionState(isCorrect ? 'CORRECT' : 'INCORRECT');
+    if (isCorrect) {
+      sessionStatsRef.current.correct += 1;
+      setSessionCompletedCount((count) => count + 1);
+      onRecordAttempt(currentLetter.id, true);
+      audioEngine.speakChildPraise(db.settings);
+    } else {
+      sessionStatsRef.current.incorrect += 1;
+      onRecordAttempt(currentLetter.id, false);
       audioEngine.speakChildRetry(db.settings);
     }
   };
@@ -242,7 +271,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
     <div className="min-h-dvh lg:h-dvh lg:overflow-hidden w-full flex flex-col justify-between px-4 sm:px-8 py-4 sm:py-5">
       <CelebrationOverlay
         visible={recognitionState === 'CORRECT'}
-        title="أحسنت! ممتاز!"
+        title={'أحسنت يا ' + (db.settings.childName || 'بطل') + '! ممتاز!'}
         subtitle={`${currentLetter.character} — ${currentLetter.exampleWord} (+1 نجمة)`}
       />
 
@@ -345,7 +374,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
                     ) : (
                       <>
                         <Mic className="w-7 h-7" aria-hidden="true" />
-                        <span>تأكد من النطق</span>
+                        <span>سجّل نطقك دون إنترنت</span>
                       </>
                     )}
                   </button>
@@ -491,20 +520,24 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
         )}
 
         {recognitionState === 'UNCLEAR' && (
-          <div className="w-full px-4 py-3 rounded-2xl bg-amber-50 border-2 border-amber-200 border-b-4 flex items-center justify-center gap-3 text-amber-950 shadow-xs">
-            <RotateCcw
-              className="w-5 h-5 text-amber-700 shrink-0"
-              aria-hidden="true"
-            />
-            <div className="text-right">
-              <div className="font-display text-base font-extrabold">
-                أعد يا {db.settings.childName}!
-              </div>
-              <div className="text-xs font-bold text-amber-800">
-                قل «{currentLetter.letterName}» أو «{currentLetter.exampleWord}» بصوت واضح
+          manualReviewPending ? (
+            <div className="w-full rounded-2xl bg-amber-50 border-2 border-amber-200 p-3 text-center shadow-xs">
+              <div className="font-extrabold text-amber-950">تم التقاط صوتك محلياً دون إنترنت.</div>
+              <div className="mt-1 text-xs font-bold text-amber-800">استمع إلى النطق المرجعي، ثم اطلب من ولي أمرك تأكيد المحاولة.</div>
+              <div className="mt-3 flex justify-center gap-2">
+                <button type="button" onClick={() => confirmOfflinePronunciation(true)} className="rounded-xl bg-emerald-600 px-4 py-2 font-black text-white">النطق صحيح</button>
+                <button type="button" onClick={() => confirmOfflinePronunciation(false)} className="rounded-xl bg-rose-600 px-4 py-2 font-black text-white">أعد المحاولة</button>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="w-full px-4 py-3 rounded-2xl bg-amber-50 border-2 border-amber-200 border-b-4 flex items-center justify-center gap-3 text-amber-950 shadow-xs">
+              <RotateCcw className="w-5 h-5 text-amber-700 shrink-0" aria-hidden="true" />
+              <div className="text-right">
+                <div className="font-display text-base font-extrabold">أعد يا {db.settings.childName}!</div>
+                <div className="text-xs font-bold text-amber-800">قل «{currentLetter.letterName}» أو «{currentLetter.exampleWord}» بصوت واضح</div>
+              </div>
+            </div>
+          )
         )}
 
         {(recognitionState === 'PERMISSION_REQUIRED' ||

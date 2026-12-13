@@ -1,6 +1,5 @@
-import { ARABIC_LETTERS } from '../data/lettersData';
+import { ARABIC_LETTERS, getLetterTashkeelForms } from '../data/lettersData';
 import { AppSettings, ArabicLetter } from '../models/types';
-import { apiUrl } from '../api';
 
 /**
  * Full Tashkeel-vocalized Arabic strings for crystal-clear unified TTS pronunciation
@@ -234,6 +233,8 @@ class AudioEngine {
   private speakTimer: number | null = null;
   private playGeneration = 0;
   private decodedCache = new Map<string, AudioBuffer>();
+  private offlineManifest: Record<string, string> | null = null;
+  private offlineManifestPromise: Promise<Record<string, string>> | null = null;
   private inFlightDecodes = new Map<string, Promise<AudioBuffer | null>>();
   private activeSource: AudioBufferSourceNode | null = null;
   private activeElement: HTMLAudioElement | null = null;
@@ -324,6 +325,60 @@ class AudioEngine {
     this.setSpeaking(false);
   }
 
+  private async getOfflineManifest(): Promise<Record<string, string>> {
+    if (this.offlineManifest) return this.offlineManifest;
+    if (!this.offlineManifestPromise) {
+      this.offlineManifestPromise = fetch('/audio/offline/manifest.json')
+        .then((response) => {
+          if (!response.ok) throw new Error('Offline speech pack is not installed');
+          return response.json() as Promise<Record<string, string>>;
+        })
+        .then((manifest) => {
+          this.offlineManifest = manifest;
+          return manifest;
+        })
+        .catch(() => ({}));
+    }
+    return this.offlineManifestPromise;
+  }
+
+  private async resolveOfflinePath(text: string): Promise<string | null> {
+    const manifest = await this.getOfflineManifest();
+    const key = text.normalize('NFC').replace(/\s+/g, ' ').trim();
+    return manifest[key] ?? null;
+  }
+
+  private async playOfflineSequence(paths: string[], settings: AppSettings, onDone?: () => void): Promise<void> {
+    const validPaths = paths.filter(Boolean);
+    if (!settings.soundEnabled || validPaths.length === 0) {
+      onDone?.();
+      return;
+    }
+    this.stopAllSpeech();
+    const generation = this.playGeneration;
+    let index = 0;
+    const advance = () => {
+      if (generation !== this.playGeneration) return;
+      if (index >= validPaths.length) {
+        this.setSpeaking(false);
+        onDone?.();
+        return;
+      }
+      this.playUrlUnified(validPaths[index++], settings, advance);
+    };
+    advance();
+  }
+
+  private async speakOfflineText(text: string, settings: AppSettings, onDone?: () => void): Promise<void> {
+    const path = await this.resolveOfflinePath(text);
+    if (!path) {
+      this.stopAllSpeech();
+      onDone?.();
+      return;
+    }
+    await this.playOfflineSequence([path], settings, onDone);
+  }
+
   private computePlaybackRate(speechSpeed: number): number {
     if (Math.abs(speechSpeed - 0.88) <= 0.05) {
       return 1.0;
@@ -373,11 +428,9 @@ class AudioEngine {
    */
   prefetchArabic(text: string): void {
     if (typeof window === 'undefined') return;
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const url = buildUnifiedTtsUrl(trimmed);
-    if (this.decodedCache.has(url)) return;
-    void this.fetchAndDecodeWav(url, true);
+    void this.resolveOfflinePath(text).then((path) => {
+      if (path && !this.decodedCache.has(path)) void this.fetchAndDecodeWav(path, true);
+    });
   }
 
   /**
@@ -385,28 +438,11 @@ class AudioEngine {
    * in the background when entering a game or learning activity.
    */
   prefetchEncouragement(childName?: string): void {
-    if (typeof window === 'undefined') return;
-    const name = (childName || 'محمد').trim() || 'محمد';
+    const name = (childName || 'بطل').trim() || 'بطل';
     if (this.prefetchedNames.has(name)) return;
     this.prefetchedNames.add(name);
-
-    const phrases = [
-      ...getRetryPhrasesForName(name),
-      ...getPraisePhrasesForName(name),
-      'استمع واختر حرف',
-      'اختر الصورة المناسبة لحرف',
-      'اختر حرف',
-    ];
-
-    void (async () => {
-      for (const phrase of phrases) {
-        const url = buildUnifiedTtsUrl(phrase);
-        if (!this.decodedCache.has(url)) {
-          await this.fetchAndDecodeWav(url, true);
-          await new Promise((r) => window.setTimeout(r, 90));
-        }
-      }
-    })();
+    this.prefetchArabic('أحسنت يا بطل');
+    this.prefetchArabic('حاول مرة أخرى');
   }
 
   private playUrlUnified(
@@ -529,9 +565,13 @@ class AudioEngine {
       return;
     }
 
-    this.stopAllSpeech();
-    const ttsUrl = buildUnifiedTtsUrl(trimmed);
-    this.playUrlUnified(ttsUrl, settings, onDone);
+    const letter = ARABIC_LETTERS.find((item) => item.letterName === trimmed || item.exampleWord === trimmed);
+    if (letter) {
+      const asset = letter.letterName === trimmed ? `/audio/letters/${letter.id}.mp3` : `/audio/words/${letter.id}.mp3`;
+      void this.playOfflineSequence([asset], settings, onDone);
+      return;
+    }
+    void this.speakOfflineText(trimmed, settings, onDone);
   }
 
   speakTashkeelSyllable(
@@ -549,9 +589,14 @@ class AudioEngine {
       return;
     }
 
-    this.stopAllSpeech();
-    const ttsUrl = apiUrl(`/api/tts?text=${encodeURIComponent(trimmed)}`);
-    this.playUrlUnified(ttsUrl, settings, onDone);
+    const match = ARABIC_LETTERS.flatMap((letter) => getLetterTashkeelForms(letter).map((form) => ({
+      letterId: letter.id, key: form.key, speakText: form.speakText,
+    }))).find((form) => form.speakText.normalize('NFC') === trimmed.normalize('NFC'));
+    if (match) {
+      void this.playOfflineSequence([`/audio/offline/syllables/${match.letterId}-${match.key}.wav`], settings, onDone);
+      return;
+    }
+    void this.speakOfflineText(trimmed, settings, onDone);
   }
 
   playArabicSequence(
@@ -565,38 +610,33 @@ class AudioEngine {
     }
     this.stopAllSpeech();
     const generation = this.playGeneration;
-
-    const advance = (idx: number) => {
+    const advance = async (idx: number) => {
       if (generation !== this.playGeneration) return;
       if (idx >= texts.length) {
         this.setSpeaking(false);
         onStep?.(-1);
         return;
       }
-
       onStep?.(idx);
-      if (idx + 1 < texts.length) {
-        this.prefetchArabic(texts[idx + 1]);
+      const match = ARABIC_LETTERS.flatMap((letter) => getLetterTashkeelForms(letter).map((form) => ({
+        letterId: letter.id, key: form.key, speakText: form.speakText,
+      }))).find((form) => form.speakText.normalize('NFC') === texts[idx].normalize('NFC'));
+      const path = match ? `/audio/offline/syllables/${match.letterId}-${match.key}.wav` : await this.resolveOfflinePath(texts[idx]);
+      if (!path) {
+        window.setTimeout(() => void advance(idx + 1), 80);
+        return;
       }
-      const url = buildUnifiedTtsUrl(texts[idx]);
-      this.playUrlUnified(url, settings, () => {
+      this.playUrlUnified(path, settings, () => {
         if (generation !== this.playGeneration) return;
-        this.speakTimer = window.setTimeout(() => advance(idx + 1), 160);
+        this.speakTimer = window.setTimeout(() => void advance(idx + 1), 120);
       });
     };
-
-    advance(0);
+    void advance(0);
   }
 
   speakLetterAndWord(letter: ArabicLetter, settings: AppSettings): void {
     if (!settings.soundEnabled) return;
-    this.stopAllSpeech();
-    const parts = [
-      VOCALIZED_TTS_MAP[letter.letterName] ?? letter.letterName,
-      VOCALIZED_TTS_MAP[letter.exampleWord] ?? letter.exampleWord,
-    ];
-    const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
-    this.playUrlUnified(url, settings);
+    void this.playOfflineSequence([`/audio/letters/${letter.id}.mp3`, `/audio/words/${letter.id}.mp3`], settings);
   }
 
   speakPraiseAndLetterWord(
@@ -608,109 +648,20 @@ class AudioEngine {
       onDone?.();
       return;
     }
-    this.stopAllSpeech();
-    const name = settings.childName || 'محمد';
-    const parts = [
-      enhanceArabicPronunciation(`أحسنت يا ${name}!`),
-      VOCALIZED_TTS_MAP[letter.letterName] ?? letter.letterName,
-      VOCALIZED_TTS_MAP[letter.exampleWord] ?? letter.exampleWord,
-    ];
-    const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
-    this.playUrlUnified(url, settings, onDone);
+    void this.resolveOfflinePath('أحسنت يا بطل').then((praisePath) =>
+      this.playOfflineSequence([praisePath ?? '', `/audio/letters/${letter.id}.mp3`, `/audio/words/${letter.id}.mp3`], settings, onDone)
+    );
   }
 
-  speakChildPraise(
-    settings: AppSettings,
-    extraText?: string,
-    onDone?: () => void
-  ): void {
-    if (!settings.soundEnabled) {
-      onDone?.();
-      return;
-    }
-    const name = settings.childName || 'محمد';
-    this.prefetchEncouragement(name);
-
-    const phrases = getPraisePhrasesForName(name);
-
-    if (extraText) {
-      this.stopAllSpeech();
-      const splitExtra = extraText
-        .split(/[،,]+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((s) => enhanceArabicPronunciation(s));
-      const parts = [
-        enhanceArabicPronunciation(phrases[0]),
-        ...splitExtra,
-      ];
-      const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
-      this.playUrlUnified(url, settings, onDone);
-      return;
-    }
-
-    // Prefer already-decoded praise variations for instant 0ms encouragement
-    const cachedIndices = phrases
-      .map((p, idx) => ({ idx, url: buildUnifiedTtsUrl(p) }))
-      .filter((item) => this.decodedCache.has(item.url));
-
-    let chosenIdx = 0;
-    if (cachedIndices.length > 0) {
-      const candidates =
-        cachedIndices.length > 1
-          ? cachedIndices.filter((c) => c.idx !== this.lastPraiseIdx)
-          : cachedIndices;
-      chosenIdx =
-        candidates[Math.floor(Math.random() * candidates.length)].idx;
-    } else {
-      chosenIdx = (this.lastPraiseIdx + 1) % phrases.length;
-    }
-    this.lastPraiseIdx = chosenIdx;
-    this.speakArabic(phrases[chosenIdx], settings, onDone);
+  speakChildPraise(settings: AppSettings, _extraText?: string, onDone?: () => void): void {
+    if (!settings.soundEnabled) { onDone?.(); return; }
+    this.prefetchEncouragement(settings.childName);
+    this.speakArabic('أحسنت يا بطل', settings, onDone);
   }
 
-  speakChildRetry(
-    settings: AppSettings,
-    extraText?: string,
-    onDone?: () => void
-  ): void {
-    if (!settings.soundEnabled) {
-      onDone?.();
-      return;
-    }
-    const name = settings.childName || 'محمد';
-    this.prefetchEncouragement(name);
-
-    const phrases = getRetryPhrasesForName(name);
-
-    if (extraText) {
-      this.stopAllSpeech();
-      const parts = [
-        enhanceArabicPronunciation(phrases[0]),
-        enhanceArabicPronunciation(extraText),
-      ];
-      const url = apiUrl(`/api/tts?parts=${encodeURIComponent(JSON.stringify(parts))}`);
-      this.playUrlUnified(url, settings, onDone);
-      return;
-    }
-
-    const cachedIndices = phrases
-      .map((p, idx) => ({ idx, url: buildUnifiedTtsUrl(p) }))
-      .filter((item) => this.decodedCache.has(item.url));
-
-    let chosenIdx = 0;
-    if (cachedIndices.length > 0) {
-      const candidates =
-        cachedIndices.length > 1
-          ? cachedIndices.filter((c) => c.idx !== this.lastRetryIdx)
-          : cachedIndices;
-      chosenIdx =
-        candidates[Math.floor(Math.random() * candidates.length)].idx;
-    } else {
-      chosenIdx = (this.lastRetryIdx + 1) % phrases.length;
-    }
-    this.lastRetryIdx = chosenIdx;
-    this.speakArabic(phrases[chosenIdx], settings, onDone);
+  speakChildRetry(settings: AppSettings, _extraText?: string, onDone?: () => void): void {
+    if (!settings.soundEnabled) { onDone?.(); return; }
+    this.speakArabic('حاول مرة أخرى', settings, onDone);
   }
 
   /**

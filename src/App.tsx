@@ -312,7 +312,7 @@ export default function App() {
         )}
 
         {currentView === 'math' && (
-          <MathLearningView onBack={() => handleNavigate('home')} onEarnStar={handleEarnMathStar} stars={db.mathStars} />
+          <MathLearningView onBack={() => handleNavigate('home')} onEarnStar={handleEarnMathStar} stars={db.mathStars} settings={db.settings} />
         )}
 
         {currentView === 'achievements' && <AchievementsView db={db} />}

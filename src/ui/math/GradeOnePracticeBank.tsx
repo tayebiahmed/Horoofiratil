@@ -4,19 +4,20 @@ import { audioEngine } from '../../audio/AudioEngine';
 import { CelebrationOverlay } from '../../components/CelebrationOverlay';
 import type { AppSettings } from '../../models/types';
 
-type Skill = 'compare' | 'sequence' | 'shapes' | 'story' | 'beforeAfter';
+type Skill = 'compare' | 'sequence' | 'shapes' | 'story' | 'beforeAfter' | 'count' | 'space';
 type Question = { prompt: string; spoken: string; options: string[]; answer: string; hint: string; emoji: string };
 
 const makeQuestion = (skill: Skill, seed: number): Question => {
   const n = (seed * 7 + 4) % 10 + 1;
   if (skill === 'compare') {
     const a = (seed * 3 + 4) % 11;
-    const b = (seed * 5 + 2) % 11;
+    let b = (seed * 5 + 2) % 11;
+    if (a === b) b = b === 10 ? 9 : b + 1;
     const bigger = Math.max(a, b);
     const smaller = Math.min(a, b);
     const askBigger = seed % 2 === 0;
     const answer = String(askBigger ? bigger : smaller);
-    return { prompt: askBigger ? 'اختر العدد الأكبر' : 'اختر العدد الأصغر', spoken: (askBigger ? 'اختر العدد الأكبر من ' : 'اختر العدد الأصغر من ') + a + ' و ' + b, options: [...new Set([String(a), String(b), String((bigger + 1) % 12)])].sort(() => (seed % 3) - 1), answer, hint: a + (a > b ? ' أكبر من ' : a < b ? ' أصغر من ' : ' يساوي ') + b, emoji: '⚖️' };
+    return { prompt: askBigger ? 'اختر العدد الأكبر' : 'اختر العدد الأصغر', spoken: (askBigger ? 'اختر العدد الأكبر من ' : 'اختر العدد الأصغر من ') + a + ' و ' + b, options: [...new Set([String(a), String(b), String(bigger === 11 ? bigger - 1 : bigger + 1)])], answer, hint: a + (a > b ? ' أكبر من ' : a < b ? ' أصغر من ' : ' يساوي ') + b, emoji: '⚖️' };
   }
   if (skill === 'sequence') {
     const start = seed % 2 === 0 ? (seed % 6) : (seed % 5) + 10;
@@ -27,7 +28,21 @@ const makeQuestion = (skill: Skill, seed: number): Question => {
   if (skill === 'shapes') {
     const shapes = [{ name: 'الدائرة', emoji: '🔴' }, { name: 'المثلث', emoji: '🔺' }, { name: 'المربع', emoji: '🟦' }, { name: 'المستطيل', emoji: '▭' }];
     const target = shapes[seed % shapes.length];
-    return { prompt: 'اختر اسم هذا الشكل', spoken: 'ما اسم هذا الشكل؟', options: shapes.map(s => s.name).sort(() => ((seed + 1) % 3) - 1), answer: target.name, hint: target.name === 'الدائرة' ? 'الدائرة ليس لها زوايا.' : target.name === 'المثلث' ? 'للمثلث ثلاثة أضلاع.' : target.name === 'المربع' ? 'للمربع أربعة أضلاع متساوية.' : 'للمستطيل أربعة أضلاع، كل ضلعين متقابلين متساويان.', emoji: target.emoji };
+    return { prompt: 'اختر اسم هذا الشكل', spoken: 'ما اسم هذا الشكل؟', options: [...shapes.slice(seed % shapes.length), ...shapes.slice(0, seed % shapes.length)].map(s => s.name), answer: target.name, hint: target.name === 'الدائرة' ? 'الدائرة ليس لها زوايا.' : target.name === 'المثلث' ? 'للمثلث ثلاثة أضلاع.' : target.name === 'المربع' ? 'للمربع أربعة أضلاع متساوية.' : 'للمستطيل أربعة أضلاع، كل ضلعين متقابلين متساويان.', emoji: target.emoji };
+  }
+  if (skill === 'count') {
+    const count = (seed % 7) + 3;
+    return { prompt: 'كم تفاحة في السلة؟', spoken: 'عدّ التفاحات ثم اختر العدد الصحيح. كم تفاحة ترى؟', options: [String(count), String(count + 1), String(count - 1)], answer: String(count), hint: 'أشر إلى كل تفاحة وعدّها مرة واحدة.', emoji: Array.from({ length: count }, () => '🍎').join(' ') };
+  }
+  if (skill === 'space') {
+    const positions = [
+      { label: 'فوق', emoji: '⚽⬆️📦', hint: 'الكرة أعلى الصندوق.' },
+      { label: 'تحت', emoji: '📦⬇️⚽', hint: 'الكرة أسفل الصندوق.' },
+      { label: 'داخل', emoji: '📦⚽', hint: 'الكرة داخل الصندوق.' },
+      { label: 'خارج', emoji: '📦   ⚽', hint: 'الكرة خارج الصندوق.' },
+    ];
+    const target = positions[seed % positions.length];
+    return { prompt: 'أين توجد الكرة بالنسبة إلى الصندوق؟', spoken: 'صف مكان الكرة بالنسبة إلى الصندوق.', options: positions.map(p => p.label), answer: target.label, hint: target.hint, emoji: target.emoji };
   }
   if (skill === 'story') {
     const a = (seed % 5) + 2;
@@ -47,6 +62,8 @@ const skills: { id: Skill; label: string; icon: string; color: string }[] = [
   { id: 'beforeAfter', label: 'قبل وبعد', icon: '🧩', color: 'violet' },
   { id: 'shapes', label: 'الأشكال', icon: '🔺', color: 'rose' },
   { id: 'story', label: 'مسائل مصوّرة', icon: '🍎', color: 'emerald' },
+  { id: 'count', label: 'تشكيل الكميات', icon: '🧺', color: 'orange' },
+  { id: 'space', label: 'التموقع في الفضاء', icon: '📦', color: 'indigo' },
 ];
 
 export const GradeOnePracticeBank: React.FC<{ settings: AppSettings; onEarnStar: (count: number) => void }> = ({ settings, onEarnStar }) => {
@@ -57,7 +74,7 @@ export const GradeOnePracticeBank: React.FC<{ settings: AppSettings; onEarnStar:
   const [celebrate, setCelebrate] = useState(false);
   const question = useMemo(() => makeQuestion(skill, seed), [skill, seed]);
   const childName = settings.childName || 'بطلنا';
-  const options = useMemo(() => [...question.options].sort((a, b) => a.localeCompare(b, 'ar')), [question]);
+  const options = question.options;
 
   const choose = (value: string) => {
     if (selected !== null) return;
@@ -87,7 +104,7 @@ export const GradeOnePracticeBank: React.FC<{ settings: AppSettings; onEarnStar:
         </div>
         <span className="rounded-full bg-white px-4 py-2 font-black text-amber-800 shadow-sm">⭐ {childName}</span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {skills.map(item => <button key={item.id} onClick={() => { setSkill(item.id); setSeed(0); setSelected(null); setShowHint(false); setCelebrate(false); audioEngine.speakArabic('تمارين ' + item.label, settings); }} className={'rounded-2xl border-2 p-3 text-right font-black transition active:scale-95 ' + (skill === item.id ? 'border-slate-800 bg-slate-900 text-white' : 'border-white bg-white text-slate-800 shadow-sm')}>
           <span className="block text-2xl">{item.icon}</span><span className="mt-1 block text-sm">{item.label}</span>
         </button>)}

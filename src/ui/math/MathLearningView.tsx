@@ -17,7 +17,7 @@ type Props = {
 };
 
 const modes: { id: MathMode; title: string; subtitle: string; icon: React.ReactNode; tint: string }[] = [
-  { id: 'numbers', title: 'حديقة الأعداد', subtitle: 'الأعداد من 0 إلى 20', icon: <span className="text-3xl font-black">١٢٣</span>, tint: 'sky' },
+  { id: 'numbers', title: 'حديقة الأعداد', subtitle: 'الأعداد من 0 إلى 99', icon: <span className="text-3xl font-black">١٢٣</span>, tint: 'sky' },
   { id: 'sticks', title: 'الخشيبات', subtitle: 'نعدّ ونكوّن المجموعات', icon: <span className="text-3xl">🪵</span>, tint: 'amber' },
   { id: 'place', title: 'بيت العدد', subtitle: 'آحاد وعشرات ومئات', icon: <Layers className="w-8 h-8" />, tint: 'emerald' },
   { id: 'operations', title: 'الحساب العمودي', subtitle: 'جمع وطرح خطوة بخطوة', icon: <Calculator className="w-8 h-8" />, tint: 'violet' },
@@ -183,8 +183,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
             <div><h2 className="text-2xl font-black text-sky-950">حديقة الأعداد</h2><p className="text-sm font-semibold text-slate-500">اضغط على العدد واسمع اسمه.</p></div>
             <div className="rounded-3xl bg-sky-100 px-5 py-3 text-4xl font-black text-sky-800">{number}</div>
           </div>
-          <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
-            {Array.from({ length: 21 }, (_, n) => <button key={n} onClick={() => { setNumber(n); speak('العدد ' + n); }} className={'aspect-square rounded-2xl border-b-4 text-xl font-black shadow-sm ' + (number === n ? 'border-sky-800 bg-sky-500 text-white' : 'border-sky-100 bg-sky-50 text-sky-900')}>{n}</button>)}
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+            {Array.from({ length: 100 }, (_, n) => <button key={n} onClick={() => { setNumber(n); speak('العدد ' + n); }} className={'aspect-square rounded-2xl border-b-4 text-xl font-black shadow-sm ' + (number === n ? 'border-sky-800 bg-sky-500 text-white' : 'border-sky-100 bg-sky-50 text-sky-900')}>{n}</button>)}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button onClick={() => speak('العدد ' + number)} className="inline-flex items-center gap-2 rounded-2xl bg-sky-600 px-5 py-3 font-black text-white"><Volume2 className="h-5 w-5" /> اسمع العدد</button>

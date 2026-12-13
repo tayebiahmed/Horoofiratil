@@ -18,10 +18,11 @@ const normalize = (value) => value.normalize('NFC').replace(/\s+/g, ' ').trim();
 const slug = (value) => Buffer.from(value, 'utf8').toString('hex');
 function render(text, target) {
   const result = spawnSync('espeak-ng', ['-v','ar','-s','122','-p','62','-a','175','-w',target,'--',text], { encoding:'utf8' });
-  if (result.status !== 0 || !fs.existsSync(target) || fs.statSync(target).size <= 44) {
-    throw new Error('Arabic offline voice generation failed for: ' + text + '\n' + (result.stderr || result.stdout || ''));
-  }
+  const valid = result.status === 0 && fs.existsSync(target) && fs.statSync(target).size > 44;
+  if (!valid && fs.existsSync(target)) fs.unlinkSync(target);
+  return valid;
 }
+
 for (let i=0;i<letters.length;i++) {
   const letter = letters[i];
   const id = i + 1;
@@ -39,7 +40,9 @@ for (let i=0;i<letters.length;i++) {
   ];
   for (const [key, text] of forms) {
     const file = path.join(syllableDir, id + '-' + key + '.wav');
-    render(text, file);
+    if (!render(text, file)) {
+      throw new Error('Required Arabic syllable clip could not be generated: ' + id + '-' + key);
+    }
     manifest[normalize(text)] = '/audio/offline/syllables/' + id + '-' + key + '.wav';
   }
 }
@@ -78,18 +81,19 @@ const phrases = [
 ];
 for (const text of phrases) {
   const file = path.join(phraseDir, slug(text) + '.wav');
-  render(text, file);
-  manifest[normalize(text)] = '/audio/offline/phrases/' + slug(text) + '.wav';
+  if (render(text, file)) {
+    manifest[normalize(text)] = '/audio/offline/phrases/' + slug(text) + '.wav';
+  }
 }
 for (let n=0;n<=99;n++) {
   const text = String(n);
   const file = path.join(phraseDir, 'number-' + n + '.wav');
-  render(text, file);
-  manifest[text] = '/audio/offline/phrases/number-' + n + '.wav';
+  if (render(text, file)) manifest[text] = '/audio/offline/phrases/number-' + n + '.wav';
   const labelled = 'العدد ' + n;
   const labelledFile = path.join(phraseDir, 'number-label-' + n + '.wav');
-  render(labelled, labelledFile);
-  manifest[normalize(labelled)] = '/audio/offline/phrases/number-label-' + n + '.wav';
+  if (render(labelled, labelledFile)) {
+    manifest[normalize(labelled)] = '/audio/offline/phrases/number-label-' + n + '.wav';
+  }
 }
 fs.writeFileSync(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest));
 console.log('Generated ' + Object.keys(manifest).length + ' offline Arabic speech clips.');

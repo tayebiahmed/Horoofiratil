@@ -62,7 +62,6 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
   const [mode, setMode] = useState<MathMode>('numbers');
   const [number, setNumber] = useState(7);
   const [sticks, setSticks] = useState(8);
-  const [hundreds, setHundreds] = useState(0);
   const [tens, setTens] = useState(1);
   const [ones, setOnes] = useState(4);
   const [operation, setOperation] = useState<'+' | '−'>('+');
@@ -235,9 +234,9 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
       {mode === 'place' && (
         <section className="space-y-5 rounded-[2rem] border-2 border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-2xl font-black text-emerald-950">بيت العدد</h2><p className="font-semibold text-slate-500">كوّن عدداً بتحريك الآحاد والعشرات والمئات.</p></div><button onClick={() => speak('العدد الذي صنعته هو ' + (hundreds * 100 + tens * 10 + ones) + '. ' + hundreds + ' مئات و' + tens + ' عشرات و' + ones + ' آحاد.')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-4 py-2 font-bold text-emerald-800"><Volume2 className="h-4 w-4" /> اسمع الشرح</button></div>
-          <div className="grid grid-cols-3 gap-2">
-            {[{ label: 'المئات', value: hundreds, set: setHundreds, color: 'bg-violet-500', unit: 'مئة' }, { label: 'العشرات', value: tens, set: setTens, color: 'bg-rose-500', unit: 'عشرة' }, { label: 'الآحاد', value: ones, set: setOnes, color: 'bg-sky-500', unit: 'واحد' }].map((col) => (
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-2xl font-black text-emerald-950">بيت العدد</h2><p className="font-semibold text-slate-500">كوّن عدداً بتحريك الآحاد والعشرات والمئات.</p></div><button onClick={() => speak('العدد الذي صنعته هو ' + (tens * 10 + ones) + '. ' + tens + ' عشرات و' + ones + ' آحاد.')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-4 py-2 font-bold text-emerald-800"><Volume2 className="h-4 w-4" /> اسمع الشرح</button></div>
+          <div className="grid grid-cols-2 gap-3">
+            {[{ label: 'العشرات', value: tens, set: setTens, color: 'bg-rose-500', unit: 'عشرة' }, { label: 'الآحاد', value: ones, set: setOnes, color: 'bg-sky-500', unit: 'واحد' }].map((col) => (
               <div key={col.label} className="rounded-2xl border-2 border-emerald-100 bg-emerald-50 p-2 text-center sm:p-4">
                 <div className="font-black text-emerald-950">{col.label}</div>
                 <div className="my-3 flex min-h-24 flex-wrap content-center justify-center gap-1">
@@ -254,8 +253,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
           </div>
           <div className="rounded-3xl bg-emerald-100 p-5 text-center">
             <div className="text-sm font-black text-emerald-800">العدد الذي صنعته</div>
-            <div className="my-1 text-5xl font-black text-emerald-950">{hundreds * 100 + tens * 10 + ones}</div>
-            <p className="font-bold text-emerald-900">{hundreds} مئات + {tens} عشرات + {ones} آحاد</p>
+            <div className="my-1 text-5xl font-black text-emerald-950">{tens * 10 + ones}</div>
+            <p className="font-bold text-emerald-900">{tens} عشرات + {ones} آحاد</p>
           </div>
         </section>
       )}

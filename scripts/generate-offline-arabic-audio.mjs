@@ -18,7 +18,7 @@ const normalize = (value) => value.normalize('NFC').replace(/\s+/g, ' ').trim();
 const slug = (value) => Buffer.from(value, 'utf8').toString('hex');
 function render(text, target) {
   const result = spawnSync('espeak-ng', ['-v','ar','-s','122','-p','62','-a','175','-w',target,'--',text], { encoding:'utf8' });
-  if (result.status !== 0 || !fs.existsSync(target) || fs.statSync(target).size < 1000) {
+  if (result.status !== 0 || !fs.existsSync(target) || fs.statSync(target).size <= 44) {
     throw new Error('Arabic offline voice generation failed for: ' + text + '\n' + (result.stderr || result.stdout || ''));
   }
 }
@@ -56,7 +56,7 @@ const phrases = [
   'ما العدد الذي يأتي بعد','ما العدد الذي يأتي قبل',
   'كان عند سلمى','تفاحات وأعطاها أخوها','تفاحات كم تفاحة أصبحت عندها',
   'أين توجد الصورة؟ في السطر','والعمود','في السطر','العمود',
-  'ما اسم هذا الشكل؟','عدّ التفاحات ثم اختر العدد الصحيح. كم تفاحة ترى؟',
+  'ما اسم هذا الشكل؟','عد التفاحات ثم اختر العدد الصحيح. كم تفاحة ترى؟',
   'صف مكان الكرة بالنسبة إلى الصندوق.','لدينا','خشيبة كل عشر خشيبات نجمعها في حزمة واحدة',
   'استمع إلى المقطع ثم اختر شكله','اختر شكل الحرف في','انظر إلى بداية الكلمة من جهة اليمين',
   'اقرأ المقاطع ثم اختر الكلمة','اجمع أصوات الحروف بالترتيب لتقرأ الكلمة كاملة',

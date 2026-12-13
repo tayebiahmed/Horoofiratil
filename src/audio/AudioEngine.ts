@@ -424,12 +424,19 @@ class AudioEngine {
 
     const ctx = this.getContext();
 
-    const playBuffer = (audioBuf: AudioBuffer) => {
+    const playBuffer = async (audioBuf: AudioBuffer) => {
       if (generation !== this.playGeneration || !ctx) return;
-      this.stopCurrentOutputNodes();
-      if (ctx.state === 'suspended') {
-        void ctx.resume();
+      try {
+        if (ctx.state !== 'running') await ctx.resume();
+      } catch {
+        if (generation === this.playGeneration) playWithHtmlAudioFallback();
+        return;
       }
+      if (generation !== this.playGeneration || ctx.state !== 'running') {
+        if (generation === this.playGeneration) playWithHtmlAudioFallback();
+        return;
+      }
+      this.stopCurrentOutputNodes();
       const gain = ctx.createGain();
       gain.gain.value = Math.min(1, Math.max(0.1, settings.volume));
 
@@ -451,7 +458,7 @@ class AudioEngine {
 
     const cached = this.decodedCache.get(url);
     if (cached && ctx) {
-      playBuffer(cached);
+      void playBuffer(cached);
       return;
     }
 
@@ -498,7 +505,7 @@ class AudioEngine {
           playWithHtmlAudioFallback();
           return;
         }
-        playBuffer(audioBuf);
+        void playBuffer(audioBuf);
       })
       .catch(() => {
         if (generation !== this.playGeneration) return;

@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const root = process.cwd();
+const outputDir = path.join(root, 'public/audio/offline');
+const syllableDir = path.join(outputDir, 'syllables');
+const phraseDir = path.join(outputDir, 'phrases');
+fs.mkdirSync(syllableDir, { recursive: true });
+fs.mkdirSync(phraseDir, { recursive: true });
+
+const letters = [
+  'ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص',
+  'ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','ه','و','ي'
+];
+const manifest = {};
+const normalize = (value) => value.normalize('NFC').replace(/\s+/g, ' ').trim();
+const slug = (value) => Buffer.from(value, 'utf8').toString('hex');
+function render(text, target) {
+  const result = spawnSync('espeak-ng', ['-v','ar','-s','122','-p','62','-a','175','-w',target,'--',text], { encoding:'utf8' });
+  if (result.status !== 0 || !fs.existsSync(target) || fs.statSync(target).size < 1000) {
+    throw new Error('Arabic offline voice generation failed for: ' + text + '\n' + (result.stderr || result.stdout || ''));
+  }
+}
+for (let i=0;i<letters.length;i++) {
+  const letter = letters[i];
+  const id = i + 1;
+  const forms = [
+    ['fatha', letter + 'َ'],
+    ['kasra', letter + 'ِ'],
+    ['damma', letter + 'ُ'],
+    ['madd_alef', letter + 'َا'],
+    ['madd_waw', letter + 'ُو'],
+    ['madd_ya', letter + 'ِي'],
+    ['tanween_fatha', letter + 'ًا'],
+    ['tanween_damma', letter + 'ٌ'],
+    ['tanween_kasra', letter + 'ٍ'],
+    ['sukoon', letter + 'ْ']
+  ];
+  for (const [key, text] of forms) {
+    const file = path.join(syllableDir, id + '-' + key + '.wav');
+    render(text, file);
+    manifest[normalize(text)] = '/audio/offline/syllables/' + id + '-' + key + '.wav';
+  }
+}
+const phrases = [
+  'أحسنت يا بطل','رائع! إجابة صحيحة','حاول مرة أخرى','لا بأس، لنحاول من جديد',
+  'استمع جيداً','اختر الإجابة الصحيحة','اسمع الحرف','اسمع المقطع الصوتي',
+  'الفتحة','الكسرة','الضمة','مد بالألف','مد بالواو','مد بالياء',
+  'التنوين بالفتح','التنوين بالضم','التنوين بالكسر','اسمع الكل بالترتيب',
+  'أكمل السلسلة','اختر العدد الأكبر','اختر العدد الأصغر','ما العدد الناقص؟',
+  'أين توجد الصورة؟','في السطر الثاني والعمود الأول','السطر','العمود',
+  'عدّ الأشياء ثم اختر العدد الصحيح','كم تفاحة ترى؟','مسألة جمع','مسألة طرح',
+  'زائد','ناقص','يساوي','العدد','عشرة','آحاد','عشرات',
+  'افتح عينيك وانظر جيداً','أنت تتقدم بشكل رائع','نجمة جديدة لك',
+  'مرحبا بك في مغامرة التعلم','هيا نبدأ','ممتاز، واصل التعلم'
+];
+for (const text of phrases) {
+  const file = path.join(phraseDir, slug(text) + '.wav');
+  render(text, file);
+  manifest[normalize(text)] = '/audio/offline/phrases/' + slug(text) + '.wav';
+}
+for (let n=0;n<=99;n++) {
+  const text = String(n);
+  const file = path.join(phraseDir, 'number-' + n + '.wav');
+  render(text, file);
+  manifest[text] = '/audio/offline/phrases/number-' + n + '.wav';
+  const labelled = 'العدد ' + n;
+  const labelledFile = path.join(phraseDir, 'number-label-' + n + '.wav');
+  render(labelled, labelledFile);
+  manifest[normalize(labelled)] = '/audio/offline/phrases/number-label-' + n + '.wav';
+}
+fs.writeFileSync(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest));
+console.log('Generated ' + Object.keys(manifest).length + ' offline Arabic speech clips.');

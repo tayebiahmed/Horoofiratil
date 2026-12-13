@@ -118,6 +118,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
   const handleNextLetter = useCallback(() => {
     recognitionSessionIdRef.current += 1;
     clearAutoAdvanceTimers();
+    setManualReviewPending(false);
     audioEngine.stopAllSpeech();
     speechRecognitionEngine.stopListening();
     setRecognitionState('IDLE');
@@ -223,6 +224,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
   const handleStartMic = async () => {
     const sessionId = ++recognitionSessionIdRef.current;
     clearAutoAdvanceTimers();
+    setManualReviewPending(false);
     audioEngine.stopAllSpeech();
     setErrorMessage('');
     setEvaluation(null);

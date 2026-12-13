@@ -1,5 +1,6 @@
 import { ARABIC_LETTERS, getLetterTashkeelForms } from '../data/lettersData';
 import { AppSettings, ArabicLetter } from '../models/types';
+import { apiUrl } from '../api';
 
 class AudioEngine {
   private audioCtx: AudioContext | null = null;
@@ -172,6 +173,21 @@ class AudioEngine {
     }
     this.stopAllSpeech();
     onDone?.();
+  }
+
+  /** Build the server-side natural Arabic Kore voice URL. Browser HTTP caching
+   * reuses the same generated WAV for repeated phrases when the server cache allows it. */
+  private getNaturalTtsUrl(text: string): string {
+    return apiUrl('/api/tts?text=' + encodeURIComponent(text.trim()));
+  }
+
+  private speakNaturalArabic(text: string, settings: AppSettings, onDone?: () => void): void {
+    const cleaned = text.replace(/\\s+/g, ' ').trim().slice(0, 1200);
+    if (!cleaned || !settings.soundEnabled) {
+      onDone?.();
+      return;
+    }
+    this.playUrlUnified(this.getNaturalTtsUrl(cleaned), settings, onDone);
   }
 
   private computePlaybackRate(speechSpeed: number): number {
@@ -352,23 +368,7 @@ class AudioEngine {
     settings: AppSettings,
     onDone?: () => void
   ): void {
-    if (!settings.soundEnabled) {
-      onDone?.();
-      return;
-    }
-    const trimmed = text.trim();
-    if (!trimmed) {
-      onDone?.();
-      return;
-    }
-
-    const letter = ARABIC_LETTERS.find((item) => item.letterName === trimmed || item.exampleWord === trimmed);
-    if (letter) {
-      const asset = letter.letterName === trimmed ? `/audio/letters/${letter.id}.mp3` : `/audio/words/${letter.id}.mp3`;
-      void this.playOfflineSequence([asset], settings, onDone);
-      return;
-    }
-    void this.speakOfflineText(trimmed, settings, onDone);
+    this.speakNaturalArabic(text, settings, onDone);
   }
 
   speakTashkeelSyllable(
@@ -376,24 +376,7 @@ class AudioEngine {
     settings: AppSettings,
     onDone?: () => void
   ): void {
-    if (!settings.soundEnabled) {
-      onDone?.();
-      return;
-    }
-    const trimmed = speakText.trim();
-    if (!trimmed) {
-      onDone?.();
-      return;
-    }
-
-    const match = ARABIC_LETTERS.flatMap((letter) => getLetterTashkeelForms(letter).map((form) => ({
-      letterId: letter.id, key: form.key, speakText: form.speakText,
-    }))).find((form) => form.speakText.normalize('NFC') === trimmed.normalize('NFC'));
-    if (match) {
-      void this.playOfflineSequence([`/audio/offline/syllables/${match.letterId}-${match.key}.wav`], settings, onDone);
-      return;
-    }
-    void this.speakOfflineText(trimmed, settings, onDone);
+    this.speakNaturalArabic(speakText, settings, onDone);
   }
 
   playArabicSequence(
@@ -407,7 +390,7 @@ class AudioEngine {
     }
     this.stopAllSpeech();
     const generation = this.playGeneration;
-    const advance = async (idx: number) => {
+    const advance = (idx: number) => {
       if (generation !== this.playGeneration) return;
       if (idx >= texts.length) {
         this.setSpeaking(false);
@@ -415,25 +398,16 @@ class AudioEngine {
         return;
       }
       onStep?.(idx);
-      const match = ARABIC_LETTERS.flatMap((letter) => getLetterTashkeelForms(letter).map((form) => ({
-        letterId: letter.id, key: form.key, speakText: form.speakText,
-      }))).find((form) => form.speakText.normalize('NFC') === texts[idx].normalize('NFC'));
-      const path = match ? `/audio/offline/syllables/${match.letterId}-${match.key}.wav` : await this.resolveOfflinePath(texts[idx]);
-      if (!path) {
-        window.setTimeout(() => void advance(idx + 1), 80);
-        return;
-      }
-      this.playUrlUnified(path, settings, () => {
+      this.playUrlUnified(this.getNaturalTtsUrl(texts[idx]), settings, () => {
         if (generation !== this.playGeneration) return;
-        this.speakTimer = window.setTimeout(() => void advance(idx + 1), 120);
+        this.speakTimer = window.setTimeout(() => advance(idx + 1), 140);
       });
     };
-    void advance(0);
+    advance(0);
   }
 
   speakLetterAndWord(letter: ArabicLetter, settings: AppSettings): void {
-    if (!settings.soundEnabled) return;
-    void this.playOfflineSequence([`/audio/letters/${letter.id}.mp3`, `/audio/words/${letter.id}.mp3`], settings);
+    this.playArabicSequence([letter.letterName, letter.exampleWord], settings);
   }
 
   speakPraiseAndLetterWord(
@@ -441,24 +415,19 @@ class AudioEngine {
     settings: AppSettings,
     onDone?: () => void
   ): void {
-    if (!settings.soundEnabled) {
-      onDone?.();
-      return;
-    }
-    void this.resolveOfflinePath('أحسنت يا بطل').then((praisePath) =>
-      this.playOfflineSequence([praisePath ?? '', `/audio/letters/${letter.id}.mp3`, `/audio/words/${letter.id}.mp3`], settings, onDone)
-    );
+    this.playArabicSequence(['أحسنت يا بطل', letter.letterName, letter.exampleWord], settings, (idx) => {
+      if (idx === -1) onDone?.();
+    });
   }
 
-  speakChildPraise(settings: AppSettings, _extraText?: string, onDone?: () => void): void {
-    if (!settings.soundEnabled) { onDone?.(); return; }
-    this.prefetchEncouragement(settings.childName);
-    this.speakArabic('أحسنت يا بطل', settings, onDone);
+  speakChildPraise(settings: AppSettings, extraText?: string, onDone?: () => void): void {
+    const name = settings.childName?.trim() || 'بطل';
+    this.speakNaturalArabic(extraText ? extraText.replace('يا بطل', 'يا ' + name) : 'أحسنت يا ' + name, settings, onDone);
   }
 
-  speakChildRetry(settings: AppSettings, _extraText?: string, onDone?: () => void): void {
-    if (!settings.soundEnabled) { onDone?.(); return; }
-    this.speakArabic('حاول مرة أخرى', settings, onDone);
+  speakChildRetry(settings: AppSettings, extraText?: string, onDone?: () => void): void {
+    const name = settings.childName?.trim() || 'بطل';
+    this.speakNaturalArabic(extraText || 'حاول مرة أخرى يا ' + name, settings, onDone);
   }
 
   /**

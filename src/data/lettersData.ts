@@ -1055,16 +1055,6 @@ export function getLetterTashkeelForms(letter: ArabicLetter): TashkeelFormItem[]
       accentText: 'text-amber-700',
     },
     {
-      key: 'sukoon',
-      category: 'harakat',
-      label: 'السكون',
-      display: sukoonDisplay,
-      speakText: sukoonSpeak,
-      description: 'نقف بهدوء على الحرف بلا حركة',
-      accentBg: 'bg-slate-50 border-slate-300 hover:border-slate-500',
-      accentText: 'text-slate-700',
-    },
-    {
       key: 'madd_alef',
       category: 'madd',
       label: 'مد بالألف',
@@ -1123,6 +1113,16 @@ export function getLetterTashkeelForms(letter: ArabicLetter): TashkeelFormItem[]
       description: 'نسمع صوت النون في آخر المقطع مع الكسرتين.',
       accentBg: 'bg-cyan-50 border-cyan-200 hover:border-cyan-400',
       accentText: 'text-cyan-700',
+    },
+    {
+      key: 'sukoon',
+      category: 'harakat',
+      label: 'السكون',
+      display: sukoonDisplay,
+      speakText: sukoonSpeak,
+      description: 'نقف بهدوء على الحرف بلا حركة',
+      accentBg: 'bg-slate-50 border-slate-300 hover:border-slate-500',
+      accentText: 'text-slate-700',
     },
   ];
 }

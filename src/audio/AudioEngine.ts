@@ -190,7 +190,9 @@ class AudioEngine {
     const ctx = this.getContext();
     if (!ctx) return Promise.resolve(null);
 
-    const fetchUrl = background ? `${canonicalUrl}&bg=1` : canonicalUrl;
+    const fetchUrl = background
+      ? `${canonicalUrl}${canonicalUrl.includes('?') ? '&' : '?'}bg=1`
+      : canonicalUrl;
     const promise = fetch(fetchUrl)
       .then(async (res) => {
         if (!res.ok) return null;

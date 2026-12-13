@@ -311,10 +311,6 @@ class AudioEngine {
       this.speakTimer = null;
     }
     this.stopCurrentOutputNodes();
-    // Stop Android's native TTS too; Web Audio cleanup alone cannot stop it.
-    if (Capacitor.isNativePlatform()) {
-      void TextToSpeech.stop().catch(() => undefined);
-    }
     for (const osc of this.activeToneNodes) {
       try {
         osc.onended = null;

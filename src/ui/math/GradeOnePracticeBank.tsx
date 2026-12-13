@@ -17,7 +17,7 @@ const makeQuestion = (skill: Skill, seed: number): Question => {
     const smaller = Math.min(a, b);
     const askBigger = seed % 2 === 0;
     const answer = String(askBigger ? bigger : smaller);
-    return { prompt: askBigger ? 'اختر العدد الأكبر' : 'اختر العدد الأصغر', spoken: (askBigger ? 'اختر العدد الأكبر من ' : 'اختر العدد الأصغر من ') + a + ' و ' + b, options: [...new Set([String(a), String(b), String(bigger === 11 ? bigger - 1 : bigger + 1)])], answer, hint: a + (a > b ? ' أكبر من ' : a < b ? ' أصغر من ' : ' يساوي ') + b, emoji: '⚖️' };
+    return { prompt: askBigger ? 'اختر العدد الأكبر' : 'اختر العدد الأصغر', spoken: (askBigger ? 'اختر العدد الأكبر من ' : 'اختر العدد الأصغر من ') + a + ' و ' + b, options: [...new Set([String(a), String(b), String(bigger === 11 ? smaller - 1 : bigger + 1)])], answer, hint: a + (a > b ? ' أكبر من ' : a < b ? ' أصغر من ' : ' يساوي ') + b, emoji: '⚖️' };
   }
   if (skill === 'sequence') {
     const start = seed % 2 === 0 ? (seed % 6) : (seed % 5) + 10;

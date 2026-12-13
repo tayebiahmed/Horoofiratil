@@ -14,6 +14,12 @@
     direction: rtl;
     background-color: var(--bg-canvas);
     color: #0F172A;
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior-x: none;
   }
 
   body {
@@ -22,8 +28,14 @@
       radial-gradient(circle at 92% 10%, rgba(167, 243, 208, 0.32) 0%, transparent 42%),
       radial-gradient(circle at 50% 100%, rgba(254, 240, 138, 0.25) 0%, transparent 45%),
       var(--bg-canvas);
+    width: 100%;
+    min-width: 320px;
+    min-height: 100vh;
     min-height: 100dvh;
-    overflow-x: hidden;
+    margin: 0;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-x: none;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -123,5 +135,80 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Native Android viewport and safe-area stability */
+#root {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+button, [role="button"], input, select, textarea {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  #root {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 640px) {
+  html {
+    font-size: 16px;
+  }
+  body {
+    background:
+      radial-gradient(circle at 8% 6%, rgba(125, 211, 252, 0.22) 0%, transparent 42%),
+      radial-gradient(circle at 92% 10%, rgba(167, 243, 208, 0.2) 0%, transparent 44%),
+      var(--bg-canvas);
+  }
+  main {
+    min-width: 0;
+    width: 100%;
+  }
+  img {
+    object-fit: cover;
+  }
+}
+
+.huroofi-mobile-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  min-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  box-sizing: content-box;
+}
+
+@media (max-width: 379px) {
+  .huroofi-mobile-nav .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .huroofi-mobile-nav button {
+    min-width: 0;
+    font-size: 10px;
   }
 }

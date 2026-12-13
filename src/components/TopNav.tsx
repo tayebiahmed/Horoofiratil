@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { audioEngine } from '../audio/AudioEngine';
 import { AppView } from '../models/types';
+import mascotAvatar from '../assets/images/mascot_avatar_modern_1797002548767.jpg';
 
 interface TopNavProps {
   currentView: AppView;
@@ -49,14 +50,14 @@ export const TopNav: React.FC<TopNavProps> = ({
   return (
     <>
       <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-xl border-b border-sky-100 shadow-[0_6px_24px_-12px_rgba(2,132,199,0.2)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-full flex items-center justify-between gap-2 sm:gap-6">
           {/* Zone 1: Tactile Brand Emblem + Wordmark */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2.5 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+            className="flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
           >
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-400 border-b-3 border-sky-700 text-white flex items-center justify-center text-lg font-extrabold shadow-xs">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-400 border-b-3 border-sky-700 text-white flex items-center justify-center text-lg font-extrabold shadow-xs">
               أ
             </span>
             <span>حروفي الذكية</span>
@@ -131,7 +132,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 className="hidden sm:inline-flex h-10 pl-3 pr-1.5 rounded-xl text-sm font-extrabold whitespace-nowrap shrink-0 transition-all border border-emerald-200 border-b-3 border-b-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 items-center gap-2 cursor-pointer"
               >
                 <img
-                  src="/src/assets/images/mascot_avatar_modern_1797002548767.jpg"
+                  src={mascotAvatar}
                   alt=""
                   referrerPolicy="no-referrer"
                   className="w-7 h-7 rounded-lg object-cover border border-emerald-300"
@@ -150,7 +151,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               }`}
             >
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              <span>ولي الأمر</span>
+              <span className="hidden min-[380px]:inline">ولي الأمر</span>
             </button>
           </div>
         </div>
@@ -159,7 +160,7 @@ export const TopNav: React.FC<TopNavProps> = ({
       {/* Mobile bottom thumb-zone navigation */}
       <nav
         aria-label="التنقل السريع"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-sky-100"
+        className="huroofi-mobile-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-sky-100"
       >
         <div className="grid grid-cols-6 h-14 items-center">
           <button

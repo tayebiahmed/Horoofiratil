@@ -1,8 +1,6 @@
 import { ARABIC_LETTERS } from '../data/lettersData';
 import { AppSettings, ArabicLetter } from '../models/types';
 import { apiUrl } from '../api';
-import { Capacitor } from '@capacitor/core';
-import { TextToSpeech } from '@capacitor-community/text-to-speech';
 
 /**
  * Full Tashkeel-vocalized Arabic strings for crystal-clear unified TTS pronunciation
@@ -313,10 +311,6 @@ class AudioEngine {
       this.speakTimer = null;
     }
     this.stopCurrentOutputNodes();
-    // Stop Android's native TTS too; Web Audio cleanup alone cannot stop it.
-    if (Capacitor.isNativePlatform()) {
-      void TextToSpeech.stop().catch(() => undefined);
-    }
     for (const osc of this.activeToneNodes) {
       try {
         osc.onended = null;
@@ -379,8 +373,6 @@ class AudioEngine {
    */
   prefetchArabic(text: string): void {
     if (typeof window === 'undefined') return;
-    // Android uses the installed native Arabic voice; never prefetch the legacy server voice.
-    if (Capacitor.isNativePlatform()) return;
     const trimmed = text.trim();
     if (!trimmed) return;
     const url = buildUnifiedTtsUrl(trimmed);
@@ -393,7 +385,7 @@ class AudioEngine {
    * in the background when entering a game or learning activity.
    */
   prefetchEncouragement(childName?: string): void {
-    if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return;
+    if (typeof window === 'undefined') return;
     const name = (childName || 'محمد').trim() || 'محمد';
     if (this.prefetchedNames.has(name)) return;
     this.prefetchedNames.add(name);
@@ -464,45 +456,9 @@ class AudioEngine {
     }
 
     const playWithHtmlAudioFallback = () => {
-      const speakLocally = () => {
-        if (generation !== this.playGeneration) return;
-        const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-        if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-          this.setSpeaking(false);
-          onDone?.();
-          return;
-        }
-        try {
-          synth.cancel();
-          const localText = extractSpeechTextFromUrl(url);
-          if (!localText.trim()) {
-            this.setSpeaking(false);
-            onDone?.();
-            return;
-          }
-          const utterance = new SpeechSynthesisUtterance(localText);
-          utterance.lang = 'ar-SA';
-          utterance.rate = this.computePlaybackRate(settings.speechSpeed);
-          utterance.volume = Math.min(1, Math.max(0, settings.volume));
-          utterance.onend = () => {
-            if (generation !== this.playGeneration) return;
-            this.setSpeaking(false);
-            onDone?.();
-          };
-          utterance.onerror = () => {
-            if (generation !== this.playGeneration) return;
-            this.setSpeaking(false);
-            onDone?.();
-          };
-          synth.speak(utterance);
-        } catch {
-          this.setSpeaking(false);
-          onDone?.();
-        }
-      };
-
       if (generation !== this.playGeneration || typeof Audio === 'undefined') {
-        speakLocally();
+        this.setSpeaking(false);
+        onDone?.();
         return;
       }
       const el = new Audio(url);
@@ -518,55 +474,17 @@ class AudioEngine {
       el.onerror = () => {
         if (generation !== this.playGeneration) return;
         this.activeElement = null;
-        speakLocally();
+        this.setSpeaking(false);
+        onDone?.();
       };
       void el.play().catch(() => {
         if (generation !== this.playGeneration) return;
         this.activeElement = null;
-        speakLocally();
+        this.setSpeaking(false);
+        onDone?.();
       });
     };
 
-    // Native Android/iOS TTS is the primary offline-capable speech path.
-    // It does not depend on the remote /api/tts endpoint or WebView audio context.
-    if (Capacitor.isNativePlatform()) {
-      const localText = extractSpeechTextFromUrl(url);
-      if (localText.trim()) {
-        void (async () => {
-          try {
-            // Serialize native speech: finish the previous utterance before starting this one.
-            await TextToSpeech.stop().catch(() => undefined);
-            if (generation !== this.playGeneration) return;
-            const language = await TextToSpeech.isLanguageSupported({ lang: 'ar-SA' });
-            if (!language.supported) {
-              // Ask Android to install the missing speech resources instead of failing silently.
-              await TextToSpeech.openInstall().catch(() => undefined);
-              const retryLanguage = await TextToSpeech.isLanguageSupported({ lang: 'ar-SA' });
-              if (!retryLanguage.supported) {
-                throw new Error('Arabic speech data is not installed on this device.');
-              }
-            }
-            await TextToSpeech.speak({
-              text: localText,
-              lang: 'ar-SA',
-              rate: this.computePlaybackRate(settings.speechSpeed),
-              pitch: 1.08,
-              volume: Math.min(1, Math.max(0, settings.volume)),
-            });
-            if (generation !== this.playGeneration) return;
-            this.setSpeaking(false);
-            onDone?.();
-          } catch {
-            // Do not fall back to the legacy remote/robot voice on Android.
-            // Keep the single updated native voice path; report unavailable speech cleanly.
-            if (generation !== this.playGeneration) return;
-            this.setSpeaking(false);
-            onDone?.();
-          }
-        })();
-        return;
-      }
-    }
 
     if (!ctx) {
       playWithHtmlAudioFallback();
@@ -844,40 +762,37 @@ class AudioEngine {
     overtone.stop(startTime + duration + 0.02);
   }
 
-  playSuccessChime(settings: AppSettings): void {
-    if (!settings.soundEnabled) return;
-    if (typeof Audio !== 'undefined') {
-      const clip = new Audio('/audio/feedback/correct_1.mp3');
-      clip.volume = Math.min(1, Math.max(0, settings.volume));
-      void clip.play().catch(() => undefined);
-      return;
-    }
-    const ctx = this.getContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    const vol = Math.min(1, Math.max(0.1, settings.volume));
-    notes.forEach((freq, idx) => {
-      this.playOrganicNote(ctx, freq, now + idx * 0.065, 0.3, 0.14 * vol);
+  private playFeedbackClip(path: string, settings: AppSettings): void {
+    if (!settings.soundEnabled || typeof Audio === 'undefined') return;
+    this.stopAllSpeech();
+    const generation = this.playGeneration;
+    const clip = new Audio(path);
+    this.activeElement = clip;
+    clip.volume = Math.min(1, Math.max(0, settings.volume));
+    clip.onended = () => {
+      if (generation !== this.playGeneration) return;
+      this.activeElement = null;
+      this.setSpeaking(false);
+    };
+    clip.onerror = () => {
+      if (generation !== this.playGeneration) return;
+      this.activeElement = null;
+      this.setSpeaking(false);
+    };
+    this.setSpeaking(true);
+    void clip.play().catch(() => {
+      if (generation !== this.playGeneration) return;
+      this.activeElement = null;
+      this.setSpeaking(false);
     });
   }
 
-  playGentleRetryTone(settings: AppSettings): void {
-    if (!settings.soundEnabled) return;
-    if (typeof Audio !== 'undefined') {
-      const clip = new Audio('/audio/feedback/retry_1.mp3');
-      clip.volume = Math.min(1, Math.max(0, settings.volume));
-      void clip.play().catch(() => undefined);
-      return;
-    }
-    const ctx = this.getContext();
-    if (!ctx) return;
+  playSuccessChime(settings: AppSettings): void {
+    this.playFeedbackClip('/audio/feedback/correct_1.mp3', settings);
+  }
 
-    const now = ctx.currentTime;
-    const vol = Math.min(1, Math.max(0.1, settings.volume));
-    this.playOrganicNote(ctx, 329.63, now, 0.15, 0.09 * vol);
-    this.playOrganicNote(ctx, 261.63, now + 0.09, 0.2, 0.08 * vol);
+  playGentleRetryTone(settings: AppSettings): void {
+    this.playFeedbackClip('/audio/feedback/retry_1.mp3', settings);
   }
 
   playTapSound(settings: AppSettings): void {

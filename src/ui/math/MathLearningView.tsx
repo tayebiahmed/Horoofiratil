@@ -155,7 +155,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6" dir="rtl">
       <CelebrationOverlay
-        visible={feedback.startsWith('أحسنت') || matrixFeedback.startsWith('رائع!')}
+        visible={mode !== 'book' && (feedback.startsWith('أحسنت') || matrixFeedback.startsWith('رائع!'))}
         title={'أحسنت يا ' + (settings.childName || 'بطل') + '!'}
         subtitle="لقد ربحت نجمة جديدة ⭐"
         compact

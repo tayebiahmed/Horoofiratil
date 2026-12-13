@@ -165,6 +165,11 @@ class AudioEngine {
       await this.playOfflineSequence(paths, settings, onDone);
       return;
     }
+    const fallbackPath = await this.resolveOfflinePath('استمع جيداً');
+    if (fallbackPath) {
+      await this.playOfflineSequence([fallbackPath], settings, onDone);
+      return;
+    }
     this.stopAllSpeech();
     onDone?.();
   }

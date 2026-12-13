@@ -292,9 +292,9 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
         <section className="space-y-5 rounded-[2rem] border-2 border-rose-100 bg-white p-4 shadow-sm sm:p-6">
           <div><h2 className="text-2xl font-black text-rose-950">لعبة الأسطر والأعمدة</h2><p className="font-semibold text-slate-500">انظر إلى الشبكة، ثم اضغط على الصورة المطلوبة.</p></div>
           <div className="rounded-3xl bg-rose-50 p-4 text-center">
-            <div className="text-sm font-extrabold text-rose-700">أين توجد {target.name}؟</div>
+            <div className="text-sm font-extrabold text-rose-700">أين توجد الصورة؟</div>
             <div className="my-2 text-2xl font-black text-rose-950">في السطر {target.row} والعمود {target.col}</div>
-            <button onClick={() => speak('أين توجد ' + target.name + '؟ في السطر ' + target.row + ' والعمود ' + target.col + '.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
+            <button onClick={() => speak('أين توجد الصورة؟ في السطر ' + target.row + ' والعمود ' + target.col + '.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
           </div>
           <div className="mx-auto max-w-lg rounded-3xl border-4 border-rose-200 bg-rose-50 p-3 sm:p-5">
             <div className="grid grid-cols-4 gap-2 text-center">

@@ -7,8 +7,10 @@ import {
 import { apiUrl } from '../../api';
 import { audioEngine } from '../../audio/AudioEngine';
 import type { AppSettings } from '../../models/types';
+import { GradeOnePracticeBank } from './GradeOnePracticeBank';
+import { CelebrationOverlay } from '../../components/CelebrationOverlay';
 
-type MathMode = 'numbers' | 'sticks' | 'place' | 'operations' | 'matrices' | 'games';
+type MathMode = 'numbers' | 'sticks' | 'place' | 'operations' | 'matrices' | 'games' | 'book';
 type Props = {
   onBack: () => void;
   onEarnStar: (count: number) => void;
@@ -23,6 +25,7 @@ const modes: { id: MathMode; title: string; subtitle: string; icon: React.ReactN
   { id: 'operations', title: 'الحساب العمودي', subtitle: 'جمع وطرح خطوة بخطوة', icon: <Calculator className="w-8 h-8" />, tint: 'violet' },
   { id: 'matrices', title: 'أين توجد الصورة؟', subtitle: 'الأسطر والأعمدة والاتجاهات', icon: <Grid3X3 className="w-8 h-8" />, tint: 'rose' },
   { id: 'games', title: 'تحدّي النجوم', subtitle: 'أسئلة قصيرة وممتعة', icon: <Trophy className="w-8 h-8" />, tint: 'orange' },
+  { id: 'book', title: 'تمارين الكتاب', subtitle: 'تطبيقات السنة الأولى', icon: <BookOpen className="w-8 h-8" />, tint: 'amber' },
 ];
 
 const Stick = ({ small = false }: { small?: boolean }) => (
@@ -152,6 +155,12 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6" dir="rtl">
+      <CelebrationOverlay
+        visible={feedback.startsWith('أحسنت') || matrixFeedback.startsWith('رائع!')}
+        title={'أحسنت يا ' + (settings.childName || 'بطل') + '!'}
+        subtitle="لقد ربحت نجمة جديدة ⭐"
+        compact
+      />
       <div className="flex items-center justify-between gap-2">
         <button onClick={() => { audioEngine.stopAllSpeech(); onBack(); }} className="inline-flex items-center gap-2 rounded-2xl border-2 border-sky-100 bg-white px-4 py-3 font-extrabold text-slate-700 shadow-sm"><ArrowRight className="h-4 w-4" /> الرئيسية</button>
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 font-black text-amber-800"><Star className="h-4 w-4 fill-amber-400" /> {stars} نجمة</div>
@@ -310,6 +319,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
           <div className="flex justify-center"><button onClick={nextMatrix} className="rounded-2xl bg-rose-600 px-5 py-3 font-black text-white">نشاط جديد</button></div>
         </section>
       )}
+
+      {mode === 'book' && <GradeOnePracticeBank settings={settings} onEarnStar={onEarnStar} />}
 
       <section className="space-y-3 rounded-[2rem] border-2 border-indigo-100 bg-indigo-50 p-4 sm:p-5">
         <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white"><BookOpen /></div><div><h2 className="text-lg font-black text-indigo-950">المعلّم الذكي</h2><p className="text-sm font-semibold text-indigo-800">يشرح بلغة بسيطة تناسب السنة الأولى ابتدائي.</p></div></div>

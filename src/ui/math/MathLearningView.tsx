@@ -4,7 +4,6 @@ import {
   Minus, Plus, RotateCcw, Sparkles, Trophy, Volume2, BookOpen,
   Layers, Star
 } from 'lucide-react';
-import { apiUrl } from '../../api';
 import { audioEngine } from '../../audio/AudioEngine';
 import type { AppSettings } from '../../models/types';
 import { GradeOnePracticeBank } from './GradeOnePracticeBank';
@@ -131,25 +130,34 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
     setMatrixFeedback('');
   };
 
-  const askTutor = async () => {
+  const askTutor = () => {
     const question = tutorQuestion.trim();
-    if (!question || tutorLoading) return;
+    if (!question) return;
     setTutorLoading(true);
-    setTutorAnswer('');
-    try {
-      const response = await fetch(apiUrl('/api/math-tutor'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, level: 'السنة الأولى ابتدائي', context: 'شرح مبسط للأعداد حتى 20 والخشيبات والجمع والطرح والأسطر والأعمدة' }),
-      });
-      const data = await response.json() as { answer?: string; error?: string };
-      if (!response.ok) throw new Error(data.error || 'تعذر الحصول على الإجابة.');
-      setTutorAnswer(data.answer || 'لنحاول بسؤال آخر!');
-    } catch (error) {
-      setTutorAnswer(error instanceof Error ? error.message : 'حدث خطأ مؤقت.');
-    } finally {
-      setTutorLoading(false);
+    const normalized = question.replace(/[×✕]/g, '*').replace(/[−–]/g, '-');
+    const match = normalized.match(/(\\d{1,2})\\s*([+*-])\\s*(\\d{1,2})/);
+    if (match) {
+      const left = Number(match[1]);
+      const right = Number(match[3]);
+      const operator = match[2];
+      if (left > 99 || right > 99) {
+        setTutorAnswer('لنبدأ بأعداد من 0 إلى 99.');
+      } else if (operator === '+') {
+        setTutorAnswer('نضع ' + left + ' خشيبة، ثم نضيف ' + right + ' خشيبات. المجموع هو ' + (left + right) + '. جرّب العدّ خطوة خطوة.');
+      } else if (operator === '-') {
+        setTutorAnswer('لدينا ' + left + ' خشيبة. ننقص منها ' + right + '. يتبقى ' + (left - right) + ' إذا كان العدد الأول أكبر أو يساوي الثاني.');
+      } else {
+        setTutorAnswer('هذا النوع من العمليات ليس ضمن تماريننا الأساسية الآن. لنراجع الجمع والطرح أولاً.');
+      }
+    } else if (/مصفوفة|سطر|عمود/.test(question)) {
+      setTutorAnswer('السطر يمتد أفقياً، والعمود يمتد عمودياً. نعدّ السطر أولاً ثم العمود لنحدد مكان الصورة.');
+    } else if (/عشرات|آحاد/.test(question)) {
+      setTutorAnswer('العشرات مجموعات من عشرة، والآحاد وحدات منفردة. مثال: 24 فيها عشرتان و4 آحاد.');
+    } else {
+      setTutorAnswer('اقرأ السؤال بهدوء، مثّل العدد بالخشيبات أو الصور، ثم عدّ خطوة خطوة. يمكنك اختيار تمرين من دفتر المدرسة.');
     }
+    setTutorLoading(false);
+    audioEngine.speakArabic('استمع جيداً', settings);
   };
 
   return (
@@ -322,7 +330,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
       {mode === 'book' && <GradeOnePracticeBank settings={settings} onEarnStar={onEarnStar} />}
 
       <section className="space-y-3 rounded-[2rem] border-2 border-indigo-100 bg-indigo-50 p-4 sm:p-5">
-        <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white"><BookOpen /></div><div><h2 className="text-lg font-black text-indigo-950">المعلّم الذكي</h2><p className="text-sm font-semibold text-indigo-800">يشرح بلغة بسيطة تناسب السنة الأولى ابتدائي.</p></div></div>
+        <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white"><BookOpen /></div><div><h2 className="text-lg font-black text-indigo-950">المعلّم دون إنترنت</h2><p className="text-sm font-semibold text-indigo-800">شرح محلي بسيط يعمل دون اتصال بالإنترنت.</p></div></div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input value={tutorQuestion} onChange={(event) => setTutorQuestion(event.target.value)} maxLength={300} placeholder="مثلاً: كيف أجمع 3 + 2؟" className="min-w-0 flex-1 rounded-2xl border-2 border-indigo-100 bg-white px-4 py-3 text-slate-900" />
           <button disabled={!tutorQuestion.trim() || tutorLoading} onClick={askTutor} className="rounded-2xl bg-indigo-600 px-5 py-3 font-black text-white disabled:opacity-50">{tutorLoading ? 'يفكر...' : 'اسأل المعلّم'}</button>

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRight, CheckCircle2, ChevronLeft, Calculator, Grid3X3,
   Minus, Plus, RotateCcw, Sparkles, Trophy, Volume2, BookOpen,
-  Layers, Shapes, Star
+  Layers, Star
 } from 'lucide-react';
 import { apiUrl } from '../../api';
 import { audioEngine } from '../../audio/AudioEngine';
@@ -32,26 +32,26 @@ const Stick = ({ small = false }: { small?: boolean }) => (
 type MatrixItem = { emoji: string; name: string; row: number; col: number };
 const matrixRounds: MatrixItem[][] = [
   [
-    { emoji: '🐓', name: 'الدجاجة', row: 2, col: 1 },
-    { emoji: '🐰', name: 'الأرنب', row: 1, col: 2 },
-    { emoji: '🐟', name: 'السمكة', row: 3, col: 3 },
     { emoji: '🐱', name: 'القطة', row: 1, col: 1 },
+    { emoji: '🐰', name: 'الأرنب', row: 1, col: 2 },
+    { emoji: '🐶', name: 'الكلب', row: 1, col: 3 },
+    { emoji: '🐓', name: 'الدجاجة', row: 2, col: 1 },
+    { emoji: '🐥', name: 'الصوص', row: 2, col: 2 },
     { emoji: '🦋', name: 'الفراشة', row: 2, col: 3 },
     { emoji: '🐢', name: 'السلحفاة', row: 3, col: 1 },
-    { emoji: '🐶', name: 'الكلب', row: 1, col: 3 },
-    { emoji: '🐥', name: 'الصوص', row: 2, col: 2 },
     { emoji: '🐸', name: 'الضفدع', row: 3, col: 2 },
+    { emoji: '🐟', name: 'السمكة', row: 3, col: 3 },
   ],
   [
-    { emoji: '🍎', name: 'التفاحة', row: 1, col: 2 },
-    { emoji: '🍌', name: 'الموزة', row: 2, col: 1 },
-    { emoji: '🍇', name: 'العنب', row: 3, col: 3 },
     { emoji: '🍊', name: 'البرتقالة', row: 1, col: 1 },
+    { emoji: '🍎', name: 'التفاحة', row: 1, col: 2 },
+    { emoji: '🍉', name: 'البطيخة', row: 1, col: 3 },
+    { emoji: '🍌', name: 'الموزة', row: 2, col: 1 },
+    { emoji: '🥕', name: 'الجزر', row: 2, col: 2 },
     { emoji: '🍓', name: 'الفراولة', row: 2, col: 3 },
     { emoji: '🍐', name: 'الإجاصة', row: 3, col: 1 },
-    { emoji: '🍉', name: 'البطيخة', row: 1, col: 3 },
-    { emoji: '🥕', name: 'الجزر', row: 2, col: 2 },
     { emoji: '🍋', name: 'الليمونة', row: 3, col: 2 },
+    { emoji: '🍇', name: 'العنب', row: 3, col: 3 },
   ],
 ];
 
@@ -76,7 +76,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
   const result = operation === '+' ? left + right : left - right;
   const matrixItems = matrixRounds[round % matrixRounds.length];
-  const target = matrixItems[3];
+  const target = matrixItems.find((item) => item.row === 2 && item.col === 1)!;
   const matrixTargetIndex = (target.row - 1) * 3 + (target.col - 1);
   const options = useMemo(() => {
     const candidates = [result, Math.max(0, result - 1), result + 1];
@@ -289,19 +289,21 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
             <button onClick={() => speak('أين توجد ' + target.name + '؟ في السطر الثاني والعمود الأول.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
           </div>
           <div className="mx-auto max-w-lg rounded-3xl border-4 border-rose-200 bg-rose-50 p-3 sm:p-5">
-            <div className="mb-2 grid grid-cols-3 gap-2 text-center">
-              {[1, 2, 3].map((n) => <div key={n} className="rounded-xl bg-rose-200 py-2 text-sm font-black text-rose-950">العمود {n}</div>)}
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {matrixItems.map((item, index) => (
-                <button key={item.name} onClick={() => chooseMatrixCell(index)} aria-label={'السطر ' + item.row + ' العمود ' + item.col + ': ' + item.name} className={'flex aspect-square flex-col items-center justify-center rounded-2xl border-2 bg-white shadow-sm transition active:scale-95 ' + (matrixChoice === index ? (index === matrixTargetIndex ? 'border-emerald-500 bg-emerald-50' : 'border-rose-500 bg-rose-50') : 'border-rose-100 hover:border-rose-300')}>
-                  <span className="text-4xl sm:text-5xl">{item.emoji}</span>
-                  <span className="mt-1 text-xs font-extrabold text-slate-600">{item.name}</span>
-                </button>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="rounded-xl bg-rose-100 py-2 text-xs font-black text-rose-800">السطر</div>
+              {[1, 2, 3].map((n) => <div key={n} className="rounded-xl bg-rose-200 py-2 text-xs font-black text-rose-950">العمود {n}</div>)}
+              {[1, 2, 3].map((row) => (
+                <React.Fragment key={row}>
+                  <div className="flex items-center justify-center rounded-xl bg-rose-200 text-sm font-black text-rose-950">{row}</div>
+                  {matrixItems.filter((item) => item.row === row).map((item) => {
+                    const index = matrixItems.indexOf(item);
+                    return <button key={item.name} onClick={() => chooseMatrixCell(index)} aria-label={'السطر ' + item.row + ' العمود ' + item.col + ': ' + item.name} className={'flex aspect-square flex-col items-center justify-center rounded-2xl border-2 bg-white shadow-sm transition active:scale-95 ' + (matrixChoice === index ? (index === matrixTargetIndex ? 'border-emerald-500 bg-emerald-50' : 'border-rose-500 bg-rose-50') : 'border-rose-100 hover:border-rose-300')}>
+                      <span className="text-4xl sm:text-5xl">{item.emoji}</span>
+                      <span className="mt-1 text-xs font-extrabold text-slate-600">{item.name}</span>
+                    </button>;
+                  })}
+                </React.Fragment>
               ))}
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-black text-rose-900">
-              <div>السطر 1</div><div>السطر 2</div><div>السطر 3</div>
             </div>
           </div>
           {matrixFeedback && <div className="rounded-2xl bg-emerald-50 p-4 text-center font-extrabold text-emerald-900">{matrixFeedback}</div>}

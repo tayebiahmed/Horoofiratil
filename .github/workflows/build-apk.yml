@@ -19,11 +19,18 @@ jobs:
       with:
         node-version: 22
 
+    - name: Install offline Arabic speech generator
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y espeak-ng
+        espeak-ng --voices=ar
+
     - name: Install Dependencies & Build Web App
       env:
         VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
       run: |
         npm install --no-audit --no-fund
+        node scripts/generate-offline-arabic-audio.mjs
         npm run lint
         npm run build
 

@@ -143,13 +143,30 @@ class AudioEngine {
   }
 
   private async speakOfflineText(text: string, settings: AppSettings, onDone?: () => void): Promise<void> {
-    const path = await this.resolveOfflinePath(text);
-    if (!path) {
-      this.stopAllSpeech();
-      onDone?.();
+    const exactPath = await this.resolveOfflinePath(text);
+    if (exactPath) {
+      await this.playOfflineSequence([exactPath], settings, onDone);
       return;
     }
-    await this.playOfflineSequence([path], settings, onDone);
+
+    const fragments = text.match(/\\d+|[^\\d]+/g) ?? [];
+    const paths: string[] = [];
+    for (const fragment of fragments) {
+      const cleaned = fragment.replace(/[،,؛:؟!.]/g, ' ').replace(/\\s+/g, ' ').trim();
+      if (!cleaned) continue;
+      const path = await this.resolveOfflinePath(cleaned);
+      if (!path) {
+        paths.length = 0;
+        break;
+      }
+      paths.push(path);
+    }
+    if (paths.length > 1) {
+      await this.playOfflineSequence(paths, settings, onDone);
+      return;
+    }
+    this.stopAllSpeech();
+    onDone?.();
   }
 
   private computePlaybackRate(speechSpeed: number): number {

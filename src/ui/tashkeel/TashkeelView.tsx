@@ -98,6 +98,10 @@ export const TashkeelView: React.FC<TashkeelViewProps> = ({
     () => allForms.filter((f) => f.category === 'madd'),
     [allForms]
   );
+  const tanweenForms = useMemo(
+    () => allForms.filter((f) => f.category === 'tanween'),
+    [allForms]
+  );
 
   const [quizRound, setQuizRound] = useState(() => {
     const initial = buildRandomizedQuizRound(
@@ -204,7 +208,6 @@ export const TashkeelView: React.FC<TashkeelViewProps> = ({
       clearAutoNext();
       setQuizFeedback('correct');
       onRecordAttempt(currentLetter.id, true);
-      audioEngine.playSuccessChime(db.settings);
       let advanced = false;
       const scheduleNext = (delay: number) => {
         if (advanced) return;
@@ -237,7 +240,6 @@ export const TashkeelView: React.FC<TashkeelViewProps> = ({
         `اخترت «${chosen.display}» (${chosen.label})، استمع مرة أخرى واختر الصوت الصحيح!`
       );
       onRecordAttempt(currentLetter.id, false);
-      audioEngine.playGentleRetryTone(db.settings);
       audioEngine.speakChildRetry(db.settings);
     }
   };
@@ -249,7 +251,7 @@ export const TashkeelView: React.FC<TashkeelViewProps> = ({
     <div className="min-h-dvh lg:h-dvh lg:overflow-hidden w-full flex flex-col justify-between px-4 sm:px-6 py-4 gap-3">
       <CelebrationOverlay
         visible={mode === 'quiz' && quizFeedback === 'correct'}
-        title="أحسنت! نطق صحيح!"
+        title={'أحسنت يا ' + (db.settings.childName || 'بطل') + '! نطق صحيح!'}
         subtitle={`${quizRound.target.display} — ${quizRound.target.label} (+1 نجمة)`}
         compact
       />
@@ -430,7 +432,9 @@ export const TashkeelView: React.FC<TashkeelViewProps> = ({
                   <div className="text-xs font-extrabold text-sky-700">
                     {activeForm.category === 'harakat'
                       ? 'الحركات القصيرة والسكون'
-                      : 'المدود الطويلة'}
+                      : activeForm.category === 'madd'
+                      ? 'المدود الطويلة'
+                      : 'التنوين'}
                   </div>
                   <h1 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 truncate">
                     {activeForm.label}
@@ -511,6 +515,28 @@ export const TashkeelView: React.FC<TashkeelViewProps> = ({
                       <span className="font-display text-sm sm:text-base font-extrabold text-slate-900">
                         {item.label}
                       </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="flex-1 min-h-0 flex flex-col gap-1.5">
+              <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 shrink-0">
+                3. التنوين (فتحتان وضمتان وكسرتان)
+              </h2>
+              <div className="grid grid-cols-3 gap-3 flex-1">
+                {tanweenForms.map((item) => {
+                  const isActive = activeKey === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handlePlayForm(item)}
+                      className={`tactile-push min-h-[108px] p-3 rounded-[1.5rem] border-2 border-b-[6px] flex flex-col items-center justify-center gap-1 transition-all cursor-pointer shadow-xs ${item.accentBg} ${isActive ? 'ring-3 ring-orange-300 bg-white' : ''}`}
+                    >
+                      <span className={`font-display text-5xl sm:text-6xl font-extrabold leading-tight ${item.accentText}`}>{item.display}</span>
+                      <span className="font-display text-sm sm:text-base font-extrabold text-slate-900">{item.label}</span>
                     </button>
                   );
                 })}

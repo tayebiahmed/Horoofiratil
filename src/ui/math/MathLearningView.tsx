@@ -4,11 +4,12 @@ import {
   Minus, Plus, RotateCcw, Sparkles, Trophy, Volume2, BookOpen,
   Layers, Star
 } from 'lucide-react';
-import { apiUrl } from '../../api';
 import { audioEngine } from '../../audio/AudioEngine';
 import type { AppSettings } from '../../models/types';
+import { GradeOnePracticeBank } from './GradeOnePracticeBank';
+import { CelebrationOverlay } from '../../components/CelebrationOverlay';
 
-type MathMode = 'numbers' | 'sticks' | 'place' | 'operations' | 'matrices' | 'games';
+type MathMode = 'numbers' | 'sticks' | 'place' | 'operations' | 'matrices' | 'games' | 'book';
 type Props = {
   onBack: () => void;
   onEarnStar: (count: number) => void;
@@ -19,10 +20,11 @@ type Props = {
 const modes: { id: MathMode; title: string; subtitle: string; icon: React.ReactNode; tint: string }[] = [
   { id: 'numbers', title: 'حديقة الأعداد', subtitle: 'الأعداد من 0 إلى 99', icon: <span className="text-3xl font-black">١٢٣</span>, tint: 'sky' },
   { id: 'sticks', title: 'الخشيبات', subtitle: 'نعدّ ونكوّن المجموعات', icon: <span className="text-3xl">🪵</span>, tint: 'amber' },
-  { id: 'place', title: 'بيت العدد', subtitle: 'آحاد وعشرات ومئات', icon: <Layers className="w-8 h-8" />, tint: 'emerald' },
+  { id: 'place', title: 'بيت العدد', subtitle: 'آحاد وعشرات حتى 99', icon: <Layers className="w-8 h-8" />, tint: 'emerald' },
   { id: 'operations', title: 'الحساب العمودي', subtitle: 'جمع وطرح خطوة بخطوة', icon: <Calculator className="w-8 h-8" />, tint: 'violet' },
   { id: 'matrices', title: 'أين توجد الصورة؟', subtitle: 'الأسطر والأعمدة والاتجاهات', icon: <Grid3X3 className="w-8 h-8" />, tint: 'rose' },
   { id: 'games', title: 'تحدّي النجوم', subtitle: 'أسئلة قصيرة وممتعة', icon: <Trophy className="w-8 h-8" />, tint: 'orange' },
+  { id: 'book', title: 'تمارين الكتاب', subtitle: 'تطبيقات السنة الأولى', icon: <BookOpen className="w-8 h-8" />, tint: 'amber' },
 ];
 
 const Stick = ({ small = false }: { small?: boolean }) => (
@@ -53,13 +55,34 @@ const matrixRounds: MatrixItem[][] = [
     { emoji: '🍋', name: 'الليمونة', row: 3, col: 2 },
     { emoji: '🍇', name: 'العنب', row: 3, col: 3 },
   ],
+  [
+    { emoji: '🔴', name: 'الدائرة', row: 1, col: 1 },
+    { emoji: '🟦', name: 'المربع', row: 1, col: 2 },
+    { emoji: '🔺', name: 'المثلث', row: 1, col: 3 },
+    { emoji: '⭐', name: 'النجمة', row: 2, col: 1 },
+    { emoji: '❤️', name: 'القلب', row: 2, col: 2 },
+    { emoji: '🌙', name: 'الهلال', row: 2, col: 3 },
+    { emoji: '🔶', name: 'المعين', row: 3, col: 1 },
+    { emoji: '⬭', name: 'الشكل البيضاوي', row: 3, col: 2 },
+    { emoji: '🟩', name: 'المستطيل', row: 3, col: 3 },
+  ],
+  [
+    { emoji: '📘', name: 'الكتاب', row: 1, col: 1 },
+    { emoji: '✏️', name: 'قلم الرصاص', row: 1, col: 2 },
+    { emoji: '🎒', name: 'الحقيبة', row: 1, col: 3 },
+    { emoji: '📏', name: 'المسطرة', row: 2, col: 1 },
+    { emoji: '🖍️', name: 'قلم التلوين', row: 2, col: 2 },
+    { emoji: '📒', name: 'الدفتر', row: 2, col: 3 },
+    { emoji: '🧮', name: 'المعداد', row: 3, col: 1 },
+    { emoji: '🖊️', name: 'القلم', row: 3, col: 2 },
+    { emoji: '📚', name: 'المكتبة', row: 3, col: 3 },
+  ],
 ];
 
 export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, settings }) => {
   const [mode, setMode] = useState<MathMode>('numbers');
   const [number, setNumber] = useState(7);
   const [sticks, setSticks] = useState(8);
-  const [hundreds, setHundreds] = useState(0);
   const [tens, setTens] = useState(1);
   const [ones, setOnes] = useState(4);
   const [operation, setOperation] = useState<'+' | '−'>('+');
@@ -76,8 +99,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
   const result = operation === '+' ? left + right : left - right;
   const matrixItems = matrixRounds[round % matrixRounds.length];
-  const target = matrixItems.find((item) => item.row === 2 && item.col === 1)!;
-  const matrixTargetIndex = (target.row - 1) * 3 + (target.col - 1);
+  const matrixTargetIndex = (round * 5 + 3) % matrixItems.length;
+  const target = matrixItems[matrixTargetIndex];
   const options = useMemo(() => {
     const candidates = [result, Math.max(0, result - 1), result + 1];
     return [...new Set(candidates)].slice(0, 3);
@@ -129,29 +152,44 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
     setMatrixFeedback('');
   };
 
-  const askTutor = async () => {
+  const askTutor = () => {
     const question = tutorQuestion.trim();
-    if (!question || tutorLoading) return;
+    if (!question) return;
     setTutorLoading(true);
-    setTutorAnswer('');
-    try {
-      const response = await fetch(apiUrl('/api/math-tutor'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, level: 'السنة الأولى ابتدائي', context: 'شرح مبسط للأعداد حتى 20 والخشيبات والجمع والطرح والأسطر والأعمدة' }),
-      });
-      const data = await response.json() as { answer?: string; error?: string };
-      if (!response.ok) throw new Error(data.error || 'تعذر الحصول على الإجابة.');
-      setTutorAnswer(data.answer || 'لنحاول بسؤال آخر!');
-    } catch (error) {
-      setTutorAnswer(error instanceof Error ? error.message : 'حدث خطأ مؤقت.');
-    } finally {
-      setTutorLoading(false);
+    const normalized = question.replace(/[×✕]/g, '*').replace(/[−–]/g, '-');
+    const match = normalized.match(/(\\d{1,2})\\s*([+*-])\\s*(\\d{1,2})/);
+    if (match) {
+      const left = Number(match[1]);
+      const right = Number(match[3]);
+      const operator = match[2];
+      if (left > 99 || right > 99) {
+        setTutorAnswer('لنبدأ بأعداد من 0 إلى 99.');
+      } else if (operator === '+') {
+        setTutorAnswer('نضع ' + left + ' خشيبة، ثم نضيف ' + right + ' خشيبات. المجموع هو ' + (left + right) + '. جرّب العدّ خطوة خطوة.');
+      } else if (operator === '-') {
+        setTutorAnswer('لدينا ' + left + ' خشيبة. ننقص منها ' + right + '. يتبقى ' + (left - right) + ' إذا كان العدد الأول أكبر أو يساوي الثاني.');
+      } else {
+        setTutorAnswer('هذا النوع من العمليات ليس ضمن تماريننا الأساسية الآن. لنراجع الجمع والطرح أولاً.');
+      }
+    } else if (/مصفوفة|سطر|عمود/.test(question)) {
+      setTutorAnswer('السطر يمتد أفقياً، والعمود يمتد عمودياً. نعدّ السطر أولاً ثم العمود لنحدد مكان الصورة.');
+    } else if (/عشرات|آحاد/.test(question)) {
+      setTutorAnswer('العشرات مجموعات من عشرة، والآحاد وحدات منفردة. مثال: 24 فيها عشرتان و4 آحاد.');
+    } else {
+      setTutorAnswer('اقرأ السؤال بهدوء، مثّل العدد بالخشيبات أو الصور، ثم عدّ خطوة خطوة. يمكنك اختيار تمرين من دفتر المدرسة.');
     }
+    setTutorLoading(false);
+    audioEngine.speakArabic('استمع جيداً', settings);
   };
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6" dir="rtl">
+      <CelebrationOverlay
+        visible={mode !== 'book' && (feedback.startsWith('أحسنت') || matrixFeedback.startsWith('رائع!'))}
+        title={'أحسنت يا ' + (settings.childName || 'بطل') + '!'}
+        subtitle="لقد ربحت نجمة جديدة ⭐"
+        compact
+      />
       <div className="flex items-center justify-between gap-2">
         <button onClick={() => { audioEngine.stopAllSpeech(); onBack(); }} className="inline-flex items-center gap-2 rounded-2xl border-2 border-sky-100 bg-white px-4 py-3 font-extrabold text-slate-700 shadow-sm"><ArrowRight className="h-4 w-4" /> الرئيسية</button>
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 font-black text-amber-800"><Star className="h-4 w-4 fill-amber-400" /> {stars} نجمة</div>
@@ -161,7 +199,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
         <div className="relative z-10 max-w-2xl space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-sm font-extrabold"><Sparkles className="h-4 w-4" /> مغامرة السنة الأولى ابتدائي</div>
           <h1 className="text-3xl font-black sm:text-4xl">نلعب ونتعلّم معاً!</h1>
-          <p className="font-semibold text-white/95">الأعداد، الخشيبات، الحساب، والمكان داخل الأسطر والأعمدة.</p>
+          <p className="font-semibold text-white/95">الأعداد، الخشيبات، الجمع والطرح، والشبكات المصوّرة.</p>
         </div>
         <div className="absolute left-3 top-1 text-7xl opacity-25">🌈</div>
         <div className="absolute bottom-0 left-24 text-6xl opacity-25">🧸</div>
@@ -195,7 +233,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
       {mode === 'sticks' && (
         <section className="space-y-5 rounded-[2rem] border-2 border-amber-200 bg-gradient-to-b from-amber-50 to-orange-50 p-4 shadow-sm sm:p-6">
-          <div><h2 className="text-2xl font-black text-amber-950">ورشة الخشيبات</h2><p className="font-semibold text-amber-800">كل عشر خشيبات نجمعها في حزمة واحدة.</p></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-2xl font-black text-amber-950">ورشة الخشيبات</h2><p className="font-semibold text-amber-800">كل عشر خشيبات نجمعها في حزمة واحدة.</p></div><button onClick={() => speak('لدينا ' + sticks + ' خشيبة. كل عشر خشيبات نجمعها في حزمة واحدة.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-amber-800"><Volume2 className="h-4 w-4" /> اسمع الشرح</button></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-3xl border-2 border-amber-200 bg-white p-4">
               <div className="mb-3 text-center font-black text-amber-900">حزم العشرات</div>
@@ -226,9 +264,9 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
       {mode === 'place' && (
         <section className="space-y-5 rounded-[2rem] border-2 border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
-          <div><h2 className="text-2xl font-black text-emerald-950">بيت العدد</h2><p className="font-semibold text-slate-500">كوّن عدداً بتحريك الآحاد والعشرات والمئات.</p></div>
-          <div className="grid grid-cols-3 gap-2">
-            {[{ label: 'المئات', value: hundreds, set: setHundreds, color: 'bg-violet-500', unit: 'مئة' }, { label: 'العشرات', value: tens, set: setTens, color: 'bg-rose-500', unit: 'عشرة' }, { label: 'الآحاد', value: ones, set: setOnes, color: 'bg-sky-500', unit: 'واحد' }].map((col) => (
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-2xl font-black text-emerald-950">بيت العدد</h2><p className="font-semibold text-slate-500">كوّن عدداً بتحريك الآحاد والعشرات حتى 99.</p></div><button onClick={() => speak('العدد الذي صنعته هو ' + (tens * 10 + ones) + '. ' + tens + ' عشرات و' + ones + ' آحاد.')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-4 py-2 font-bold text-emerald-800"><Volume2 className="h-4 w-4" /> اسمع الشرح</button></div>
+          <div className="grid grid-cols-2 gap-3">
+            {[{ label: 'العشرات', value: tens, set: setTens, color: 'bg-rose-500', unit: 'عشرة' }, { label: 'الآحاد', value: ones, set: setOnes, color: 'bg-sky-500', unit: 'واحد' }].map((col) => (
               <div key={col.label} className="rounded-2xl border-2 border-emerald-100 bg-emerald-50 p-2 text-center sm:p-4">
                 <div className="font-black text-emerald-950">{col.label}</div>
                 <div className="my-3 flex min-h-24 flex-wrap content-center justify-center gap-1">
@@ -245,8 +283,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
           </div>
           <div className="rounded-3xl bg-emerald-100 p-5 text-center">
             <div className="text-sm font-black text-emerald-800">العدد الذي صنعته</div>
-            <div className="my-1 text-5xl font-black text-emerald-950">{hundreds * 100 + tens * 10 + ones}</div>
-            <p className="font-bold text-emerald-900">{hundreds} مئات + {tens} عشرات + {ones} آحاد</p>
+            <div className="my-1 text-5xl font-black text-emerald-950">{tens * 10 + ones}</div>
+            <p className="font-bold text-emerald-900">{tens} عشرات + {ones} آحاد</p>
           </div>
         </section>
       )}
@@ -284,9 +322,9 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
         <section className="space-y-5 rounded-[2rem] border-2 border-rose-100 bg-white p-4 shadow-sm sm:p-6">
           <div><h2 className="text-2xl font-black text-rose-950">لعبة الأسطر والأعمدة</h2><p className="font-semibold text-slate-500">انظر إلى الشبكة، ثم اضغط على الصورة المطلوبة.</p></div>
           <div className="rounded-3xl bg-rose-50 p-4 text-center">
-            <div className="text-sm font-extrabold text-rose-700">أين توجد {target.name}؟</div>
-            <div className="my-2 text-2xl font-black text-rose-950">في السطر الثاني والعمود الأول</div>
-            <button onClick={() => speak('أين توجد ' + target.name + '؟ في السطر الثاني والعمود الأول.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
+            <div className="text-sm font-extrabold text-rose-700">أين توجد الصورة؟</div>
+            <div className="my-2 text-2xl font-black text-rose-950">في السطر {target.row} والعمود {target.col}</div>
+            <button onClick={() => speak('أين توجد الصورة؟ في السطر ' + target.row + ' والعمود ' + target.col + '.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
           </div>
           <div className="mx-auto max-w-lg rounded-3xl border-4 border-rose-200 bg-rose-50 p-3 sm:p-5">
             <div className="grid grid-cols-4 gap-2 text-center">
@@ -311,8 +349,10 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
         </section>
       )}
 
+      {mode === 'book' && <GradeOnePracticeBank settings={settings} onEarnStar={onEarnStar} />}
+
       <section className="space-y-3 rounded-[2rem] border-2 border-indigo-100 bg-indigo-50 p-4 sm:p-5">
-        <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white"><BookOpen /></div><div><h2 className="text-lg font-black text-indigo-950">المعلّم الذكي</h2><p className="text-sm font-semibold text-indigo-800">يشرح بلغة بسيطة تناسب السنة الأولى ابتدائي.</p></div></div>
+        <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white"><BookOpen /></div><div><h2 className="text-lg font-black text-indigo-950">المعلّم دون إنترنت</h2><p className="text-sm font-semibold text-indigo-800">شرح محلي بسيط يعمل دون اتصال بالإنترنت.</p></div></div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input value={tutorQuestion} onChange={(event) => setTutorQuestion(event.target.value)} maxLength={300} placeholder="مثلاً: كيف أجمع 3 + 2؟" className="min-w-0 flex-1 rounded-2xl border-2 border-indigo-100 bg-white px-4 py-3 text-slate-900" />
           <button disabled={!tutorQuestion.trim() || tutorLoading} onClick={askTutor} className="rounded-2xl bg-indigo-600 px-5 py-3 font-black text-white disabled:opacity-50">{tutorLoading ? 'يفكر...' : 'اسأل المعلّم'}</button>

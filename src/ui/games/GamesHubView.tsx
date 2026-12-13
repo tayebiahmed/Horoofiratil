@@ -326,9 +326,8 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
         true,
         activeGame === 'similar_letters'
       );
-      audioEngine.playSuccessChime(db.settings);
-      // Keep the correct answer visible. The child advances only after pressing "التالي".
-      audioEngine.speakChildPraise(db.settings);
+      // Spoken praise is the feedback; don't start a clip that the voice immediately cancels.
+      audioEngine.speakChildPraise(db.settings, 'إجابة صحيحة');
     } else {
       const childName = db.settings.childName || 'محمد';
       const retryPhrases = [
@@ -341,8 +340,8 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
       setWrongCount((c) => c + 1);
       setFeedback('wrong');
       onRecordAttempt(letterId, false);
-      audioEngine.playGentleRetryTone(db.settings);
-      audioEngine.speakChildRetry(db.settings);
+      // A single spoken retry avoids overlapping/cancelling the short sound effect.
+      audioEngine.speakChildRetry(db.settings, 'فكر وحاول مرة أخرى');
     }
   };
 
@@ -431,7 +430,7 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 lg:h-[calc(100dvh-64px)] flex flex-col justify-between gap-3 lg:overflow-hidden">
         <CelebrationOverlay
           visible={feedback === 'correct'}
-          title="ممتاز! إجابة صحيحة!"
+          title={'أحسنت يا ' + (db.settings.childName || 'بطل') + '!'}
           subtitle="+1 نجمة جديدة"
           compact
         />

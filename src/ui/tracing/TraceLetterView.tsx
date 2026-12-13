@@ -361,8 +361,8 @@ export const TraceLetterView: React.FC<TraceLetterViewProps> = ({
           setIsCompleted(true);
           setShowCelebration(true);
           onRecordAttempt(currentLetter.id, true);
+          // The personalized spoken praise replaces the short chime to avoid interrupting speech.
           audioEngine.speakPraiseAndLetterWord(currentLetter, db.settings);
-          audioEngine.playSuccessChime(db.settings);
         }
       }
     },

@@ -1094,6 +1094,36 @@ export function getLetterTashkeelForms(letter: ArabicLetter): TashkeelFormItem[]
       accentBg: 'bg-indigo-50 border-indigo-200 hover:border-indigo-400',
       accentText: 'text-indigo-700',
     },
+    {
+      key: 'tanween_fatha',
+      category: 'tanween',
+      label: 'تنوين بالفتح',
+      display: `${baseChar}ً`,
+      speakText: `${baseChar}ً`,
+      description: 'نسمع صوت النون في آخر المقطع مع الفتحتين.',
+      accentBg: 'bg-orange-50 border-orange-200 hover:border-orange-400',
+      accentText: 'text-orange-700',
+    },
+    {
+      key: 'tanween_damma',
+      category: 'tanween',
+      label: 'تنوين بالضم',
+      display: `${baseChar}ٌ`,
+      speakText: `${baseChar}ٌ`,
+      description: 'نسمع صوت النون في آخر المقطع مع الضمتين.',
+      accentBg: 'bg-fuchsia-50 border-fuchsia-200 hover:border-fuchsia-400',
+      accentText: 'text-fuchsia-700',
+    },
+    {
+      key: 'tanween_kasra',
+      category: 'tanween',
+      label: 'تنوين بالكسر',
+      display: `${baseChar}ٍ`,
+      speakText: `${baseChar}ٍ`,
+      description: 'نسمع صوت النون في آخر المقطع مع الكسرتين.',
+      accentBg: 'bg-cyan-50 border-cyan-200 hover:border-cyan-400',
+      accentText: 'text-cyan-700',
+    },
   ];
 }
 

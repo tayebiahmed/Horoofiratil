@@ -39,8 +39,8 @@ export interface LetterSyllable {
 }
 
 export interface TashkeelFormItem {
-  key: 'fatha' | 'damma' | 'kasra' | 'sukoon' | 'madd_alef' | 'madd_waw' | 'madd_ya';
-  category: 'harakat' | 'madd';
+  key: 'fatha' | 'damma' | 'kasra' | 'sukoon' | 'madd_alef' | 'madd_waw' | 'madd_ya' | 'tanween_fatha' | 'tanween_damma' | 'tanween_kasra';
+  category: 'harakat' | 'madd' | 'tanween';
   label: string;
   display: string;
   speakText: string;

@@ -413,26 +413,13 @@ class AudioEngine {
     settings: AppSettings,
     onStep?: (index: number) => void
   ): void {
-    if (!settings.soundEnabled || texts.length === 0) {
+    const spokenText = texts.map((text) => text.trim()).filter(Boolean).join('، ');
+    if (!settings.soundEnabled || !spokenText) {
       onStep?.(-1);
       return;
     }
-    this.stopAllSpeech();
-    const generation = this.playGeneration;
-    const advance = (idx: number) => {
-      if (generation !== this.playGeneration) return;
-      if (idx >= texts.length) {
-        this.setSpeaking(false);
-        onStep?.(-1);
-        return;
-      }
-      onStep?.(idx);
-      this.playUrlUnified(this.getNaturalTtsUrl(texts[idx]), settings, () => {
-        if (generation !== this.playGeneration) return;
-        this.speakTimer = window.setTimeout(() => advance(idx + 1), 140);
-      });
-    };
-    advance(0);
+    onStep?.(0);
+    this.speakNaturalArabic(spokenText, settings, () => onStep?.(-1));
   }
 
   speakLetterAndWord(letter: ArabicLetter, settings: AppSettings): void {

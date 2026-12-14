@@ -376,7 +376,7 @@ export const VoiceLearnView: React.FC<VoiceLearnViewProps> = ({
                     ) : (
                       <>
                         <Mic className="w-7 h-7" aria-hidden="true" />
-                        <span>سجّل نطقك دون إنترنت</span>
+                        <span>سجّل نطقك</span>
                       </>
                     )}
                   </button>

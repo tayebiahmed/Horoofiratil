@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { isApiConfigured, apiUrl } from '../api';
 import { ARABIC_LETTERS } from '../data/lettersData';
 import {
   ArabicLetter,
@@ -287,6 +289,12 @@ class ServerSpeechRecognitionProvider implements SpeechRecognitionEngine {
     this.callbacks = callbacks;
     this.target = targetLetter;
     this.chunks = [];
+    if (Capacitor.isNativePlatform() && !isApiConfigured) {
+      callbacks.onStateChange('ERROR');
+      callbacks.onError('ERROR', 'نسخة التطبيق لا تحتوي على عنوان خادم الصوت. يجب ضبط VITE_API_BASE_URL ثم إعادة بناء APK.');
+      return;
+    }
+
     if (!this.isSupported()) {
       callbacks.onStateChange('ERROR');
       callbacks.onError('ERROR', 'التسجيل الصوتي غير مدعوم في هذا الجهاز أو إصدار التطبيق.');

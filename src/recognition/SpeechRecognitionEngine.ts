@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { isApiConfigured, apiUrl } from '../api';
 import { ARABIC_LETTERS } from '../data/lettersData';
 import {
   ArabicLetter,
@@ -255,55 +257,47 @@ export interface SpeechRecognitionEngine {
   readonly providerName: string;
   isSupported(): boolean;
   isLikelyOfflineCapable(): boolean;
-  startListening(
-    targetLetter: ArabicLetter,
-    callbacks: SpeechRecognitionCallbacks
-  ): Promise<void>;
+  startListening(targetLetter: ArabicLetter, callbacks: SpeechRecognitionCallbacks): Promise<void>;
   finishListening?: () => void;
   stopListening(): void;
   release?: () => void;
 }
 
-/**
- * Offline microphone activity check.
- * It confirms that the microphone captured a voice-like signal locally; it does
- * not pretend to recognize the spoken letter. A parent/teacher confirms the
- * pronunciation on-device, without sending audio to Google or any server.
- */
-class OfflineMicrophonePracticeProvider implements SpeechRecognitionEngine {
-  readonly providerName = 'Offline microphone practice';
+/** Records a short sample on-device and sends it to the app's protected server
+ * recognition endpoint. Raw microphone audio is not saved by the app. */
+class ServerSpeechRecognitionProvider implements SpeechRecognitionEngine {
+  readonly providerName = 'Gemini Arabic speech recognition';
   private stream: MediaStream | null = null;
-  private context: AudioContext | null = null;
-  private analyser: AnalyserNode | null = null;
-  private intervalId: number | null = null;
-  private timeoutId: number | null = null;
+  private recorder: MediaRecorder | null = null;
+  private chunks: Blob[] = [];
   private callbacks: SpeechRecognitionCallbacks | null = null;
-  private maxLevel = 0;
+  private target: ArabicLetter | null = null;
   private stopped = false;
+  private timer: number | null = null;
 
   isSupported(): boolean {
     return typeof navigator !== 'undefined' &&
       !!navigator.mediaDevices?.getUserMedia &&
-      typeof window !== 'undefined' &&
-      !!(window.AudioContext || (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext);
+      typeof MediaRecorder !== 'undefined';
   }
 
-  isLikelyOfflineCapable(): boolean {
-    return true;
-  }
+  isLikelyOfflineCapable(): boolean { return false; }
 
-  async startListening(
-    _targetLetter: ArabicLetter,
-    callbacks: SpeechRecognitionCallbacks
-  ): Promise<void> {
+  async startListening(targetLetter: ArabicLetter, callbacks: SpeechRecognitionCallbacks): Promise<void> {
     this.stopListening();
     this.stopped = false;
-    this.maxLevel = 0;
     this.callbacks = callbacks;
+    this.target = targetLetter;
+    this.chunks = [];
+    if (Capacitor.isNativePlatform() && !isApiConfigured) {
+      callbacks.onStateChange('ERROR');
+      callbacks.onError('ERROR', 'نسخة التطبيق لا تحتوي على عنوان خادم الصوت. يجب ضبط VITE_API_BASE_URL ثم إعادة بناء APK.');
+      return;
+    }
 
     if (!this.isSupported()) {
       callbacks.onStateChange('ERROR');
-      callbacks.onError('ERROR', 'الميكروفون غير مدعوم على هذا الجهاز.');
+      callbacks.onError('ERROR', 'التسجيل الصوتي غير مدعوم في هذا الجهاز أو إصدار التطبيق.');
       return;
     }
 
@@ -311,84 +305,107 @@ class OfflineMicrophonePracticeProvider implements SpeechRecognitionEngine {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
-      const Ctx = window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) throw new Error('AudioContext unavailable');
-      this.context = new Ctx();
-      if (this.context.state !== 'running') await this.context.resume();
-
-      const source = this.context.createMediaStreamSource(this.stream);
-      this.analyser = this.context.createAnalyser();
-      this.analyser.fftSize = 1024;
-      source.connect(this.analyser);
-      const samples = new Uint8Array(this.analyser.fftSize);
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      this.recorder = mimeType
+        ? new MediaRecorder(this.stream, { mimeType })
+        : new MediaRecorder(this.stream);
+      this.recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) this.chunks.push(event.data);
+      };
+      this.recorder.onerror = () => {
+        callbacks.onStateChange('ERROR');
+        callbacks.onError('ERROR', 'حدث خطأ أثناء تسجيل الصوت. تحقق من إذن الميكروفون ثم أعد المحاولة.');
+        this.releaseCapture();
+      };
+      this.recorder.onstop = () => { void this.submitRecording(); };
+      this.recorder.start(250);
       callbacks.onStateChange('LISTENING');
-
-      this.intervalId = window.setInterval(() => {
-        if (this.stopped || !this.analyser) return;
-        this.analyser.getByteTimeDomainData(samples);
-        let sum = 0;
-        for (let i = 0; i < samples.length; i++) {
-          const value = (samples[i] - 128) / 128;
-          sum += value * value;
-        }
-        const rms = Math.sqrt(sum / samples.length);
-        this.maxLevel = Math.max(this.maxLevel, rms);
-        callbacks.onAudioLevel?.(Math.min(1, rms * 8));
-      }, 60);
-
-      this.timeoutId = window.setTimeout(() => this.finishListening(), 3500);
-    } catch {
+      this.timer = window.setTimeout(() => this.finishListening(), 3500);
+    } catch (error) {
       this.releaseCapture();
       callbacks.onStateChange('ERROR');
-      callbacks.onError('ERROR', 'تعذر تشغيل الميكروفون. تحقق من الإذن ثم أعد المحاولة.');
+      const message = error instanceof Error && error.name === 'NotAllowedError'
+        ? 'لم تسمح للتطبيق باستعمال الميكروفون. فعّل إذن الميكروفون من إعدادات Android.'
+        : 'تعذر فتح الميكروفون. أغلق التطبيقات التي تستعمله ثم أعد المحاولة.';
+      callbacks.onError('ERROR', message);
     }
   }
 
   finishListening(): void {
-    if (this.stopped) return;
+    if (this.stopped || !this.recorder || this.recorder.state === 'inactive') return;
     this.stopped = true;
-    const callbacks = this.callbacks;
-    const heardVoice = this.maxLevel >= 0.012;
-    this.releaseCapture();
-    if (!callbacks) return;
-
-    callbacks.onAudioLevel?.(0);
-    callbacks.onAnalyzingChange?.(false);
-    callbacks.onStateChange('UNCLEAR');
-    callbacks.onResult({
-      state: 'UNCLEAR',
-      rawTranscript: heardVoice ? 'LOCAL_AUDIO_CAPTURE' : '',
-      normalizedTranscript: '',
-      confidence: heardVoice ? 0.5 : 0,
-      feedbackTitle: heardVoice ? 'تم التقاط صوتك دون إنترنت' : 'لم نلتقط صوتاً واضحاً',
-      feedbackMessage: heardVoice
-        ? 'استمع إلى النطق الصحيح، ثم اطلب من ولي أمرك تأكيد المحاولة. لا نرسل صوتك إلى أي خدمة.'
-        : 'قرّب صوتك من الميكروفون وحاول مرة أخرى.',
-    });
+    if (this.timer !== null) window.clearTimeout(this.timer);
+    this.timer = null;
+    this.callbacks?.onAnalyzingChange?.(true);
+    try { this.recorder.stop(); } catch {
+      this.releaseCapture();
+      this.callbacks?.onError('ERROR', 'تعذر إنهاء التسجيل الصوتي.');
+    }
   }
 
   stopListening(): void {
     this.stopped = true;
+    if (this.timer !== null) window.clearTimeout(this.timer);
+    this.timer = null;
+    if (this.recorder && this.recorder.state !== 'inactive') {
+      this.recorder.onstop = null;
+      try { this.recorder.stop(); } catch { /* already stopped */ }
+    }
     this.releaseCapture();
   }
 
-  release(): void {
-    this.stopListening();
+  release(): void { this.stopListening(); }
+
+  private async submitRecording(): Promise<void> {
+    const callbacks = this.callbacks;
+    const target = this.target;
+    const blob = new Blob(this.chunks, { type: this.recorder?.mimeType || 'audio/webm' });
+    this.releaseCapture();
+    if (!callbacks || !target || blob.size < 1200) {
+      callbacks?.onAnalyzingChange?.(false);
+      callbacks?.onStateChange('UNCLEAR');
+      callbacks?.onResult(evaluateSpokenLetter(target || ARABIC_LETTERS[0], '', 0));
+      return;
+    }
+
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const comma = dataUrl.indexOf(',');
+          if (comma < 0) reject(new Error('تعذر قراءة التسجيل'));
+          else resolve(dataUrl.slice(comma + 1));
+        };
+        reader.onerror = () => reject(new Error('تعذر قراءة التسجيل'));
+        reader.readAsDataURL(blob);
+      });
+      const response = await fetch(apiUrl('/api/recognize-letter'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audioBase64: base64, mimeType: blob.type || 'audio/webm' }),
+      });
+      const payload = await response.json().catch(() => ({})) as { transcript?: string; error?: string };
+      if (!response.ok) throw new Error(payload.error || 'تعذر الاتصال بخدمة التعرف الصوتي.');
+      const transcript = (payload.transcript || '').trim();
+      callbacks.onAnalyzingChange?.(false);
+      callbacks.onResult(evaluateSpokenLetter(target, transcript, transcript ? 0.85 : 0));
+    } catch (error) {
+      callbacks.onAnalyzingChange?.(false);
+      callbacks.onStateChange('ERROR');
+      callbacks.onError('ERROR', error instanceof Error
+        ? error.message
+        : 'تعذر الاتصال بخدمة الصوت. تحقق من الإنترنت وإعداد عنوان الخادم ثم أعد المحاولة.');
+    }
   }
 
   private releaseCapture(): void {
-    if (this.intervalId !== null) window.clearInterval(this.intervalId);
-    if (this.timeoutId !== null) window.clearTimeout(this.timeoutId);
-    this.intervalId = null;
-    this.timeoutId = null;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
-    if (this.context && this.context.state !== 'closed') void this.context.close();
-    this.context = null;
-    this.analyser = null;
+    this.recorder = null;
+    this.chunks = [];
   }
 }
 
-export const speechRecognitionEngine: SpeechRecognitionEngine =
-  new OfflineMicrophonePracticeProvider();
+export const speechRecognitionEngine: SpeechRecognitionEngine = new ServerSpeechRecognitionProvider();

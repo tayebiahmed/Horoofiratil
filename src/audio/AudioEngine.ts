@@ -1,6 +1,6 @@
 import { ARABIC_LETTERS, getLetterTashkeelForms } from '../data/lettersData';
 import { AppSettings, ArabicLetter } from '../models/types';
-import { apiUrl } from '../api';
+import { apiUrl, isApiConfigured } from '../api';
 
 class AudioEngine {
   private audioCtx: AudioContext | null = null;
@@ -150,10 +150,10 @@ class AudioEngine {
       return;
     }
 
-    const fragments = text.match(/\\d+|[^\\d]+/g) ?? [];
+    const fragments = text.match(/\d+|[^\d]+/g) ?? [];
     const paths: string[] = [];
     for (const fragment of fragments) {
-      const cleaned = fragment.replace(/[،,؛:؟!.]/g, ' ').replace(/\\s+/g, ' ').trim();
+      const cleaned = fragment.replace(/[،,؛:؟!.]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!cleaned) continue;
       const path = await this.resolveOfflinePath(cleaned);
       if (!path) {
@@ -181,13 +181,42 @@ class AudioEngine {
     return apiUrl('/api/tts?text=' + encodeURIComponent(text.trim()));
   }
 
-  private speakNaturalArabic(text: string, settings: AppSettings, onDone?: () => void): void {
-    const cleaned = text.replace(/\\s+/g, ' ').trim().slice(0, 1200);
+  private async speakNaturalArabic(text: string, settings: AppSettings, onDone?: () => void): Promise<void> {
+    const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, 1200);
     if (!cleaned || !settings.soundEnabled) {
       onDone?.();
       return;
     }
-    this.playUrlUnified(this.getNaturalTtsUrl(cleaned), settings, onDone);
+
+    // Android's local Capacitor origin cannot reach a relative /api URL.
+    // Use the bundled speech pack whenever no backend origin was configured.
+    if (!isApiConfigured) {
+      await this.speakOfflineText(cleaned, settings, onDone);
+      return;
+    }
+
+    this.stopAllSpeech();
+    const generation = this.playGeneration;
+    try {
+      const response = await fetch(this.getNaturalTtsUrl(cleaned), {
+        method: 'GET',
+        headers: { Accept: 'audio/wav' },
+      });
+      if (!response.ok) throw new Error('Arabic voice service returned ' + response.status);
+      const audioBlob = await response.blob();
+      if (audioBlob.size < 44 || generation !== this.playGeneration) {
+        if (generation === this.playGeneration) throw new Error('Empty Arabic voice response');
+        return;
+      }
+      const objectUrl = URL.createObjectURL(audioBlob);
+      this.playUrlUnified(objectUrl, settings, () => {
+        URL.revokeObjectURL(objectUrl);
+        onDone?.();
+      });
+    } catch {
+      if (generation !== this.playGeneration) return;
+      await this.speakOfflineText(cleaned, settings, onDone);
+    }
   }
 
   private computePlaybackRate(speechSpeed: number): number {
@@ -384,26 +413,13 @@ class AudioEngine {
     settings: AppSettings,
     onStep?: (index: number) => void
   ): void {
-    if (!settings.soundEnabled || texts.length === 0) {
+    const spokenText = texts.map((text) => text.trim()).filter(Boolean).join('، ');
+    if (!settings.soundEnabled || !spokenText) {
       onStep?.(-1);
       return;
     }
-    this.stopAllSpeech();
-    const generation = this.playGeneration;
-    const advance = (idx: number) => {
-      if (generation !== this.playGeneration) return;
-      if (idx >= texts.length) {
-        this.setSpeaking(false);
-        onStep?.(-1);
-        return;
-      }
-      onStep?.(idx);
-      this.playUrlUnified(this.getNaturalTtsUrl(texts[idx]), settings, () => {
-        if (generation !== this.playGeneration) return;
-        this.speakTimer = window.setTimeout(() => advance(idx + 1), 140);
-      });
-    };
-    advance(0);
+    onStep?.(0);
+    this.speakNaturalArabic(spokenText, settings, () => onStep?.(-1));
   }
 
   speakLetterAndWord(letter: ArabicLetter, settings: AppSettings): void {
@@ -415,7 +431,8 @@ class AudioEngine {
     settings: AppSettings,
     onDone?: () => void
   ): void {
-    this.playArabicSequence(['أحسنت يا بطل', letter.letterName, letter.exampleWord], settings, (idx) => {
+    const name = settings.childName?.trim() || 'بطل';
+    this.playArabicSequence(['أحسنت يا ' + name, letter.letterName, letter.exampleWord], settings, (idx) => {
       if (idx === -1) onDone?.();
     });
   }

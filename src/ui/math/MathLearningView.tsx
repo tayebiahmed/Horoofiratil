@@ -34,48 +34,28 @@ const Stick = ({ small = false }: { small?: boolean }) => (
 type MatrixItem = { emoji: string; name: string; row: number; col: number };
 const matrixRounds: MatrixItem[][] = [
   [
-    { emoji: '🐱', name: 'القطة', row: 1, col: 1 },
-    { emoji: '🐰', name: 'الأرنب', row: 1, col: 2 },
-    { emoji: '🐶', name: 'الكلب', row: 1, col: 3 },
-    { emoji: '🐓', name: 'الدجاجة', row: 2, col: 1 },
-    { emoji: '🐥', name: 'الصوص', row: 2, col: 2 },
-    { emoji: '🦋', name: 'الفراشة', row: 2, col: 3 },
-    { emoji: '🐢', name: 'السلحفاة', row: 3, col: 1 },
-    { emoji: '🐸', name: 'الضفدع', row: 3, col: 2 },
-    { emoji: '🐟', name: 'السمكة', row: 3, col: 3 },
+    { emoji: '🐱', name: 'القطة', row: 1, col: 1 }, { emoji: '🐰', name: 'الأرنب', row: 1, col: 2 }, { emoji: '🐶', name: 'الكلب', row: 1, col: 3 }, { emoji: '🐓', name: 'الدجاجة', row: 1, col: 4 },
+    { emoji: '🐥', name: 'الصوص', row: 2, col: 1 }, { emoji: '🦋', name: 'الفراشة', row: 2, col: 2 }, { emoji: '🐢', name: 'السلحفاة', row: 2, col: 3 }, { emoji: '🐸', name: 'الضفدع', row: 2, col: 4 },
+    { emoji: '🐟', name: 'السمكة', row: 3, col: 1 }, { emoji: '🐝', name: 'النحلة', row: 3, col: 2 }, { emoji: '🦆', name: 'البطة', row: 3, col: 3 }, { emoji: '🐞', name: 'الدعسوقة', row: 3, col: 4 },
+    { emoji: '🦁', name: 'الأسد', row: 4, col: 1 }, { emoji: '🐘', name: 'الفيل', row: 4, col: 2 }, { emoji: '🦒', name: 'الزرافة', row: 4, col: 3 }, { emoji: '🐼', name: 'الباندا', row: 4, col: 4 },
   ],
   [
-    { emoji: '🍊', name: 'البرتقالة', row: 1, col: 1 },
-    { emoji: '🍎', name: 'التفاحة', row: 1, col: 2 },
-    { emoji: '🍉', name: 'البطيخة', row: 1, col: 3 },
-    { emoji: '🍌', name: 'الموزة', row: 2, col: 1 },
-    { emoji: '🥕', name: 'الجزر', row: 2, col: 2 },
-    { emoji: '🍓', name: 'الفراولة', row: 2, col: 3 },
-    { emoji: '🍐', name: 'الإجاصة', row: 3, col: 1 },
-    { emoji: '🍋', name: 'الليمونة', row: 3, col: 2 },
-    { emoji: '🍇', name: 'العنب', row: 3, col: 3 },
+    { emoji: '🍊', name: 'البرتقالة', row: 1, col: 1 }, { emoji: '🍎', name: 'التفاحة', row: 1, col: 2 }, { emoji: '🍉', name: 'البطيخة', row: 1, col: 3 }, { emoji: '🍌', name: 'الموزة', row: 1, col: 4 },
+    { emoji: '🥕', name: 'الجزر', row: 2, col: 1 }, { emoji: '🍓', name: 'الفراولة', row: 2, col: 2 }, { emoji: '🍐', name: 'الإجاصة', row: 2, col: 3 }, { emoji: '🍋', name: 'الليمونة', row: 2, col: 4 },
+    { emoji: '🍇', name: 'العنب', row: 3, col: 1 }, { emoji: '🥝', name: 'الكيوي', row: 3, col: 2 }, { emoji: '🍍', name: 'الأناناس', row: 3, col: 3 }, { emoji: '🥭', name: 'المانجو', row: 3, col: 4 },
+    { emoji: '🍒', name: 'الكرز', row: 4, col: 1 }, { emoji: '🥥', name: 'جوز الهند', row: 4, col: 2 }, { emoji: '🍑', name: 'الخوخ', row: 4, col: 3 }, { emoji: '🫐', name: 'التوت', row: 4, col: 4 },
   ],
   [
-    { emoji: '🔴', name: 'الدائرة', row: 1, col: 1 },
-    { emoji: '🟦', name: 'المربع', row: 1, col: 2 },
-    { emoji: '🔺', name: 'المثلث', row: 1, col: 3 },
-    { emoji: '⭐', name: 'النجمة', row: 2, col: 1 },
-    { emoji: '❤️', name: 'القلب', row: 2, col: 2 },
-    { emoji: '🌙', name: 'الهلال', row: 2, col: 3 },
-    { emoji: '🔶', name: 'المعين', row: 3, col: 1 },
-    { emoji: '⬭', name: 'الشكل البيضاوي', row: 3, col: 2 },
-    { emoji: '🟩', name: 'المستطيل', row: 3, col: 3 },
+    { emoji: '🔴', name: 'الدائرة', row: 1, col: 1 }, { emoji: '🟦', name: 'المربع', row: 1, col: 2 }, { emoji: '🔺', name: 'المثلث', row: 1, col: 3 }, { emoji: '⭐', name: 'النجمة', row: 1, col: 4 },
+    { emoji: '❤️', name: 'القلب', row: 2, col: 1 }, { emoji: '🌙', name: 'الهلال', row: 2, col: 2 }, { emoji: '🔶', name: 'المعين', row: 2, col: 3 }, { emoji: '⬭', name: 'الشكل البيضاوي', row: 2, col: 4 },
+    { emoji: '🟩', name: 'المستطيل', row: 3, col: 1 }, { emoji: '🔷', name: 'المعين الأزرق', row: 3, col: 2 }, { emoji: '🟡', name: 'الدائرة الصفراء', row: 3, col: 3 }, { emoji: '🟣', name: 'الدائرة البنفسجية', row: 3, col: 4 },
+    { emoji: '🔻', name: 'المثلث المقلوب', row: 4, col: 1 }, { emoji: '🟠', name: 'الدائرة البرتقالية', row: 4, col: 2 }, { emoji: '💠', name: 'شكل ماسي', row: 4, col: 3 }, { emoji: '🌟', name: 'نجمة لامعة', row: 4, col: 4 },
   ],
   [
-    { emoji: '📘', name: 'الكتاب', row: 1, col: 1 },
-    { emoji: '✏️', name: 'قلم الرصاص', row: 1, col: 2 },
-    { emoji: '🎒', name: 'الحقيبة', row: 1, col: 3 },
-    { emoji: '📏', name: 'المسطرة', row: 2, col: 1 },
-    { emoji: '🖍️', name: 'قلم التلوين', row: 2, col: 2 },
-    { emoji: '📒', name: 'الدفتر', row: 2, col: 3 },
-    { emoji: '🧮', name: 'المعداد', row: 3, col: 1 },
-    { emoji: '🖊️', name: 'القلم', row: 3, col: 2 },
-    { emoji: '📚', name: 'المكتبة', row: 3, col: 3 },
+    { emoji: '📘', name: 'الكتاب', row: 1, col: 1 }, { emoji: '✏️', name: 'قلم الرصاص', row: 1, col: 2 }, { emoji: '🎒', name: 'الحقيبة', row: 1, col: 3 }, { emoji: '📏', name: 'المسطرة', row: 1, col: 4 },
+    { emoji: '🖍️', name: 'قلم التلوين', row: 2, col: 1 }, { emoji: '📒', name: 'الدفتر', row: 2, col: 2 }, { emoji: '🧮', name: 'المعداد', row: 2, col: 3 }, { emoji: '🖊️', name: 'القلم', row: 2, col: 4 },
+    { emoji: '📚', name: 'المكتبة', row: 3, col: 1 }, { emoji: '✂️', name: 'المقص', row: 3, col: 2 }, { emoji: '🖌️', name: 'الفرشاة', row: 3, col: 3 }, { emoji: '📐', name: 'المثلث', row: 3, col: 4 },
+    { emoji: '🖇️', name: 'المشبك', row: 4, col: 1 }, { emoji: '🗂️', name: 'الملفات', row: 4, col: 2 }, { emoji: '📝', name: 'ورقة الكتابة', row: 4, col: 3 }, { emoji: '🖍️', name: 'الأقلام الملونة', row: 4, col: 4 },
   ],
 ];
 
@@ -99,7 +79,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
   const result = operation === '+' ? left + right : left - right;
   const matrixItems = matrixRounds[round % matrixRounds.length];
-  const matrixTargetIndex = (round * 5 + 3) % matrixItems.length;
+  const matrixTargetIndex = (round * 7 + 3) % matrixItems.length;
   const target = matrixItems[matrixTargetIndex];
   const options = useMemo(() => {
     const candidates = [result, Math.max(0, result - 1), result + 1];
@@ -137,11 +117,11 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
   const chooseMatrixCell = (index: number) => {
     setMatrixChoice(index);
     if (index === matrixTargetIndex) {
-      setMatrixFeedback('رائع! وجدت ' + target.name + ' في مكانها الصحيح.');
+      setMatrixFeedback('رائع! وجدت ' + target.name + ' في السطر ' + target.row + ' والعمود ' + target.col + '.');
       onEarnStar(1);
       praise();
     } else {
-      setMatrixFeedback('ليست هذه الخانة. تذكّر: السطر أفقي والعمود عمودي.');
+      setMatrixFeedback('ليست هذه الخانة يا ' + (settings.childName || 'بطل') + '. السطر أفقي والعمود عمودي. حاول مرة أخرى!');
       retry();
     }
   };
@@ -323,8 +303,8 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
           <div><h2 className="text-2xl font-black text-rose-950">لعبة الأسطر والأعمدة</h2><p className="font-semibold text-slate-500">انظر إلى الشبكة، ثم اضغط على الصورة المطلوبة.</p></div>
           <div className="rounded-3xl bg-rose-50 p-4 text-center">
             <div className="text-sm font-extrabold text-rose-700">أين توجد الصورة؟</div>
-            <div className="my-2 text-2xl font-black text-rose-950">في السطر {target.row} والعمود {target.col}</div>
-            <button onClick={() => speak('أين توجد الصورة؟ في السطر ' + target.row + ' والعمود ' + target.col + '.')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
+            <div className="my-2 flex items-center justify-center gap-3 text-2xl font-black text-rose-950"><span className="text-5xl" role="img" aria-label={target.name}>{target.emoji}</span><span>ابحث عن {target.name} في الشبكة</span></div>
+            <button onClick={() => speak('ابحث عن ' + target.name + '. أين توجد في الشبكة؟')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
           </div>
           <div className="mx-auto max-w-lg rounded-3xl border-4 border-rose-200 bg-rose-50 p-3 sm:p-5">
             <div className="grid grid-cols-4 gap-2 text-center">

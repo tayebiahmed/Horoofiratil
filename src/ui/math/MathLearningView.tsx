@@ -35,9 +35,9 @@ type MatrixItem = { emoji: string; name: string; row: number; col: number };
 const matrixRounds: MatrixItem[][] = [
   [
     { emoji: '🐱', name: 'القطة', row: 1, col: 1 }, { emoji: '🐰', name: 'الأرنب', row: 1, col: 2 }, { emoji: '🐶', name: 'الكلب', row: 1, col: 3 }, { emoji: '🐓', name: 'الدجاجة', row: 1, col: 4 },
-    { emoji: '🐥', name: 'الصوص', row: 2, col: 1 }, { emoji: '🦋', name: 'الفراشة', row: 2, col: 2 }, { emoji: '🐢', name: 'السلحفاة', row: 2, col: 3 }, { emoji: '🐸', name: 'الضفدع', row: 2, col: 4 },
+    { emoji: '🐼', name: 'الباندا', row: 2, col: 1 }, { emoji: '🦋', name: 'الفراشة', row: 2, col: 2 }, { emoji: '🐢', name: 'السلحفاة', row: 2, col: 3 }, { emoji: '🐸', name: 'الضفدع', row: 2, col: 4 },
     { emoji: '🐟', name: 'السمكة', row: 3, col: 1 }, { emoji: '🐝', name: 'النحلة', row: 3, col: 2 }, { emoji: '🦆', name: 'البطة', row: 3, col: 3 }, { emoji: '🐞', name: 'الدعسوقة', row: 3, col: 4 },
-    { emoji: '🦁', name: 'الأسد', row: 4, col: 1 }, { emoji: '🐘', name: 'الفيل', row: 4, col: 2 }, { emoji: '🦒', name: 'الزرافة', row: 4, col: 3 }, { emoji: '🐼', name: 'الباندا', row: 4, col: 4 },
+    { emoji: '🦁', name: 'الأسد', row: 4, col: 1 }, { emoji: '🐘', name: 'الفيل', row: 4, col: 2 }, { emoji: '🦒', name: 'الزرافة', row: 4, col: 3 }, { emoji: '🐥', name: 'الصوص', row: 4, col: 4 },
   ],
   [
     { emoji: '🍊', name: 'البرتقالة', row: 1, col: 1 }, { emoji: '🍎', name: 'التفاحة', row: 1, col: 2 }, { emoji: '🍉', name: 'البطيخة', row: 1, col: 3 }, { emoji: '🍌', name: 'الموزة', row: 1, col: 4 },
@@ -79,7 +79,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
 
   const result = operation === '+' ? left + right : left - right;
   const matrixItems = matrixRounds[round % matrixRounds.length];
-  const matrixTargetIndex = (round * 7 + 3) % matrixItems.length;
+  const matrixTargetIndex = (round * 7 + 15) % matrixItems.length;
   const target = matrixItems[matrixTargetIndex];
   const options = useMemo(() => {
     const candidates = [result, Math.max(0, result - 1), result + 1];
@@ -137,7 +137,7 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
     if (!question) return;
     setTutorLoading(true);
     const normalized = question.replace(/[×✕]/g, '*').replace(/[−–]/g, '-');
-    const match = normalized.match(/(\\d{1,2})\\s*([+*-])\\s*(\\d{1,2})/);
+    const match = normalized.match(/(\d{1,2})\s*([+*-])\s*(\d{1,2})/);
     if (match) {
       const left = Number(match[1]);
       const right = Number(match[3]);
@@ -307,10 +307,10 @@ export const MathLearningView: React.FC<Props> = ({ onBack, onEarnStar, stars, s
             <button onClick={() => speak('ابحث عن ' + target.name + '. أين توجد في الشبكة؟')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-bold text-rose-700"><Volume2 className="h-4 w-4" /> استمع للسؤال</button>
           </div>
           <div className="mx-auto max-w-lg rounded-3xl border-4 border-rose-200 bg-rose-50 p-3 sm:p-5">
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-xl bg-rose-100 py-2 text-xs font-black text-rose-800">السطر</div>
-              {[1, 2, 3].map((n) => <div key={n} className="rounded-xl bg-rose-200 py-2 text-xs font-black text-rose-950">العمود {n}</div>)}
-              {[1, 2, 3].map((row) => (
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2 text-center">
+              <div className="rounded-xl bg-rose-100 py-2 text-[10px] sm:text-xs font-black text-rose-800">السطر</div>
+              {[1, 2, 3, 4].map((n) => <div key={n} className="rounded-xl bg-rose-200 py-2 text-[10px] sm:text-xs font-black text-rose-950">عمود {n}</div>)}
+              {[1, 2, 3, 4].map((row) => (
                 <React.Fragment key={row}>
                   <div className="flex items-center justify-center rounded-xl bg-rose-200 text-sm font-black text-rose-950">{row}</div>
                   {matrixItems.filter((item) => item.row === row).map((item) => {

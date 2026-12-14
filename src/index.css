@@ -212,3 +212,26 @@ button {
     font-size: 10px;
   }
 }
+
+
+/* Consistent, accessible touch feedback across every learning activity. */
+button:not(:disabled) {
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+button:not(:disabled):active {
+  transform: translateY(2px) scale(0.98);
+  filter: brightness(0.97);
+}
+
+button:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid #0EA5E9;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled) {
+    transition: none;
+  }
+}

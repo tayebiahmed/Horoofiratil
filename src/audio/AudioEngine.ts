@@ -150,10 +150,10 @@ class AudioEngine {
       return;
     }
 
-    const fragments = text.match(/\\d+|[^\\d]+/g) ?? [];
+    const fragments = text.match(/\d+|[^\d]+/g) ?? [];
     const paths: string[] = [];
     for (const fragment of fragments) {
-      const cleaned = fragment.replace(/[،,؛:؟!.]/g, ' ').replace(/\\s+/g, ' ').trim();
+      const cleaned = fragment.replace(/[،,؛:؟!.]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!cleaned) continue;
       const path = await this.resolveOfflinePath(cleaned);
       if (!path) {
@@ -182,7 +182,7 @@ class AudioEngine {
   }
 
   private async speakNaturalArabic(text: string, settings: AppSettings, onDone?: () => void): Promise<void> {
-    const cleaned = text.replace(/\\s+/g, ' ').trim().slice(0, 1200);
+    const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, 1200);
     if (!cleaned || !settings.soundEnabled) {
       onDone?.();
       return;

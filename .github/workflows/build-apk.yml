@@ -25,6 +25,13 @@ jobs:
         sudo apt-get install -y espeak-ng
         espeak-ng --voices=ar
 
+    - name: Verify Android backend URL for natural voice and recognition
+      env:
+        VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+      run: |
+        if [ -z "$VITE_API_BASE_URL" ]; then echo "::error::Set the VITE_API_BASE_URL repository secret to the deployed HTTPS backend URL before building Android."; exit 1; fi
+        node -e "const u=new URL(process.env.VITE_API_BASE_URL); if(u.protocol!=='https:') process.exit(1); console.log('Android audio backend URL configured.');"
+
     - name: Install Dependencies & Build Web App
       env:
         VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}

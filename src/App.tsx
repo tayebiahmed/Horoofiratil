@@ -338,7 +338,7 @@ export default function App() {
             <Award className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-bold text-amber-800">وسام جديد!</div>
+            <div className="text-xs font-bold text-amber-800">أحسنت يا {db.settings.childName || "بطل"}! وسام جديد!</div>
             <div className="font-display text-base font-extrabold text-slate-900 truncate">
               {unlockedToast.title}
             </div>
